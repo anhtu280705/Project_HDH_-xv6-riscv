@@ -124,6 +124,9 @@ sys_lockstat(void)
   argaddr(0, &addr);
   argint(1, &max);
 
+  if (max < 0)
+    return -1;
+
   struct proc *p = myproc();
   struct lockstat ls;
   int count = 0;

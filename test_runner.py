@@ -5,10 +5,19 @@ import select
 import os
 import signal
 
-def run_test_case(name, cmd, pass_marker, expect_panic=False, timeout=20):
-    print(f"[RUNNER] Dang chay '{name}' (cmd='{cmd}', expect_panic={expect_panic})...")
+LOG_FILE = os.environ.get("LOG_FILE", "test_results.log")
+
+def log_print(msg, f_log):
+    print(msg)
+    if f_log:
+        f_log.write(msg + "\n")
+        f_log.flush()
+
+def run_test_case(name, cmd, pass_marker, f_log, expect_panic=False, timeout=25, cpus="4"):
+    log_print(f"[RUNNER] Dang chay '{name}' (cmd='{cmd}', expect_panic={expect_panic}, CPUS={cpus})...", f_log)
+    make_cmd = ["make", "qemu", f"CPUS={cpus}"]
     proc = subprocess.Popen(
-        ["make", "qemu"],
+        make_cmd,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
@@ -36,17 +45,17 @@ def run_test_case(name, cmd, pass_marker, expect_panic=False, timeout=20):
 
                 if cmd_sent and pass_marker in clean:
                     if expect_panic:
-                        print(f"   -> [PASS] {name}: Bat duoc expected panic & tu dong reboot QEMU")
+                        log_print(f"   -> [PASS] {name}: Bat duoc expected panic & tu dong reboot QEMU", f_log)
                     else:
-                        print(f"   -> [PASS] {name}")
+                        log_print(f"   -> [PASS] {name}", f_log)
                     return True, clean
 
         clean = output.decode("utf-8", errors="ignore").replace("$ ", "")
         if expect_panic and ("panic:" in clean or "init exiting" in clean):
-            print(f"   -> [PASS] {name}: Bat duoc expected panic & tu dong reboot QEMU")
+            log_print(f"   -> [PASS] {name}: Bat duoc expected panic & tu dong reboot QEMU", f_log)
             return True, clean
 
-        print(f"   -> [FAIL] {name}: TIMEOUT sau {timeout}s")
+        log_print(f"   -> [FAIL] {name}: TIMEOUT sau {timeout}s", f_log)
         return False, clean
     finally:
         try:
@@ -55,11 +64,23 @@ def run_test_case(name, cmd, pass_marker, expect_panic=False, timeout=20):
             pass
 
 def main():
-    print("[TEST RUNNER] Dang bien dich xv6...")
-    subprocess.run(["make", "fs.img"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    cpus = os.environ.get("CPUS", "4")
+    f_log = open(LOG_FILE, "w", encoding="utf-8")
+
+    log_print("========================================", f_log)
+    log_print(f"[TEST RUNNER] Khoi dong kiem thu xv6 (CPUS={cpus})", f_log)
+    log_print("========================================", f_log)
+    log_print("[TEST RUNNER] Dang bien dich xv6 fs.img...", f_log)
+
+    res = subprocess.run(["make", "fs.img"], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    if res.returncode != 0:
+        log_print(f"[FAIL] Bien dich fs.img that bai:\n{res.stderr.decode('utf-8')}", f_log)
+        f_log.close()
+        sys.exit(1)
 
     test_suite = [
-        ("Lockstat Oracles", "locktest", "LOCKTEST: [PASS]", False, 20),
+        ("Lockstat Oracles & Invariants", "locktest", "LOCKTEST: [PASS]", False, 25),
+        ("Lockstat Contention Demo", "locktest contention", "CONTENTION_TEST: [PASS]", False, 25),
         ("Lockstat CLI Sort", "lockstat", "LOCK", False, 15),
         ("Lockstat CLI Reset", "lockstat reset", "reset", False, 15),
         ("Lockstat CLI Delta", "lockstat delta 1", "LOCK", False, 15),
@@ -68,17 +89,19 @@ def main():
 
     passed = 0
     for name, cmd, marker, exp_panic, t_out in test_suite:
-        ok, log = run_test_case(name, cmd, marker, exp_panic, t_out)
+        ok, log = run_test_case(name, cmd, marker, f_log, exp_panic, t_out, cpus=cpus)
         if ok:
             passed += 1
         else:
-            print("\n--- LOG LOI ---")
-            print(log[-1500:])
-            print("---------------\n")
+            log_print("\n--- LOG LOI ---", f_log)
+            log_print(log[-1500:], f_log)
+            log_print("---------------\n", f_log)
 
-    print("========================================")
-    print(f"[SUMMARY] Ket qua kiem thu: {passed}/{len(test_suite)} PASS")
-    print("========================================")
+    log_print("========================================", f_log)
+    log_print(f"[SUMMARY] Ket qua kiem thu (CPUS={cpus}): {passed}/{len(test_suite)} PASS", f_log)
+    log_print("========================================", f_log)
+
+    f_log.close()
     sys.exit(0 if passed == len(test_suite) else 1)
 
 if __name__ == "__main__":

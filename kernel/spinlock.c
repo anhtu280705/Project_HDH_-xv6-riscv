@@ -23,8 +23,31 @@ initlock(struct spinlock *lk, char *name)
   lk->contended_acquisitions = 0;
   lk->failed_attempts = 0;
 
+  for (int i = 0; i < n_reg_locks; i++) {
+    if (lock_registry[i] == lk)
+      return;
+  }
+
+  for (int i = 0; i < n_reg_locks; i++) {
+    if (lock_registry[i] == 0) {
+      lock_registry[i] = lk;
+      return;
+    }
+  }
+
   if (n_reg_locks < MAX_REG_LOCKS) {
     lock_registry[n_reg_locks++] = lk;
+  }
+}
+
+void
+unregister_lock(struct spinlock *lk)
+{
+  for (int i = 0; i < n_reg_locks; i++) {
+    if (lock_registry[i] == lk) {
+      lock_registry[i] = 0;
+      return;
+    }
   }
 }
 

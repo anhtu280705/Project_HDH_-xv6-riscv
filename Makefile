@@ -116,6 +116,11 @@ $K/kernel: $(OBJS) $K/ksymtab.o $K/kernel.ld tools/verify_ksym.py
 $K/%.o: $K/%.S
 	$(CC) -march=rv64gc -g $(DETFLAGS) -c -o $@ $<
 
+# Run symbol table verifier regression tests.
+.PHONY: test-ksym
+test-ksym: $K/kernel tools/test_verify_ksym.py
+	python3 tools/test_verify_ksym.py $K/kernel
+
 tags: $(OBJS)
 	etags kernel/*.S kernel/*.c
 

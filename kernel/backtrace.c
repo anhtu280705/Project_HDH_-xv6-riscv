@@ -17,12 +17,14 @@ backtrace_frame_valid(uint64 fp, uint64 stack_bottom, uint64 stack_top)
 {
   return fp >= stack_bottom + 16 && fp < stack_top && (fp & 7) == 0;
 }
-
 static int
-backtrace_link_valid(uint64 fp, uint64 previous_fp, uint64 stack_top)
+backtrace_link_valid(uint64 fp, uint64 previous_fp, uint64 stack_bottom,
+                     uint64 stack_top)
 {
-  return previous_fp > fp && previous_fp <= stack_top;
+  return previous_fp > fp &&
+         backtrace_frame_valid(previous_fp, stack_bottom, stack_top);
 }
+
 // Test frame validation using synthetic addresses.
 // No memory is accessed through these addresses.
 static int
@@ -31,11 +33,10 @@ backtrace_validation_test(void)
   uint64 stack_bottom = 0x1000;
   uint64 stack_top = 0x2000;
 
-  // Valid frame.
+  // Frame boundary tests.
   if (!backtrace_frame_valid(0x1010, stack_bottom, stack_top))
     return -1;
 
-  // Invalid current frame: below minimum, unaligned, or at stack top.
   if (backtrace_frame_valid(0x1008, stack_bottom, stack_top))
     return -1;
 
@@ -45,18 +46,30 @@ backtrace_validation_test(void)
   if (backtrace_frame_valid(0x2000, stack_bottom, stack_top))
     return -1;
 
-  // Valid link to the next frame.
-  if (!backtrace_link_valid(0x1010, 0x1020, stack_top))
+  if (backtrace_frame_valid(0x2008, stack_bottom, stack_top))
     return -1;
 
-  // Invalid links: same address, lower address, or beyond stack top.
-  if (backtrace_link_valid(0x1010, 0x1010, stack_top))
+  if (backtrace_frame_valid(0, stack_bottom, stack_top))
     return -1;
 
-  if (backtrace_link_valid(0x1010, 0x1008, stack_top))
+  // Valid frame link.
+  if (!backtrace_link_valid(0x1010, 0x1020, stack_bottom, stack_top))
     return -1;
 
-  if (backtrace_link_valid(0x1010, 0x2008, stack_top))
+  // Invalid frame links.
+  if (backtrace_link_valid(0x1010, 0x1010, stack_bottom, stack_top))
+    return -1;
+
+  if (backtrace_link_valid(0x1010, 0x1008, stack_bottom, stack_top))
+    return -1;
+
+  if (backtrace_link_valid(0x1010, 0x1021, stack_bottom, stack_top))
+    return -1;
+
+  if (backtrace_link_valid(0x1010, 0x2000, stack_bottom, stack_top))
+    return -1;
+
+  if (backtrace_link_valid(0x1010, 0x2008, stack_bottom, stack_top))
     return -1;
 
   return 0;
@@ -88,7 +101,7 @@ backtrace(void)
 
     // Frame pointers should move toward higher stack addresses
     // when walking toward older frames on this RISC-V setup.
-    if (!backtrace_link_valid(fp, previous_fp, stack_top))
+    if (!backtrace_link_valid(fp, previous_fp, stack_bottom, stack_top))
       break;
 
     fp = previous_fp;

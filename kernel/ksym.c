@@ -77,5 +77,40 @@ ksym_test(void)
   if (name != 0 || offset != 0)
     return -1;
 
+  // Successful lookup must allow a NULL name output.
+  if (ksym_lookup(addr, 0, &offset) < 0)
+    return -1;
+
+  if (offset != 0)
+    return -1;
+
+  // Successful lookup must allow a NULL offset output.
+  name = 0;
+  if (ksym_lookup(addr, &name, 0) < 0)
+    return -1;
+
+  if (name == 0 || name[0] != 'b')
+    return -1;
+
+  // Successful lookup must allow both output pointers to be NULL.
+  if (ksym_lookup(addr, 0, 0) < 0)
+    return -1;
+
+  // Failed lookup must reset name when only name is requested.
+  name = "invalid";
+  if (ksym_lookup(0, &name, 0) == 0)
+    return -1;
+
+  if (name != 0)
+    return -1;
+
+  // Failed lookup must reset offset when only offset is requested.
+  offset = ~0ULL;
+  if (ksym_lookup(0, 0, &offset) == 0)
+    return -1;
+
+  if (offset != 0)
+    return -1;
+
   return 0;
 }

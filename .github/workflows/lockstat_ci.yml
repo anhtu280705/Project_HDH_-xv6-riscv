@@ -2,9 +2,9 @@ name: Lockstat CI
 
 on:
   push:
-    branches: [ feature/lockstat, feature/lockstat-week5, main ]
+    branches: [ feature/lockstat, main ]
   pull_request:
-    branches: [ feature/lockstat, feature/lockstat-week5, main ]
+    branches: [ main ]
 
 jobs:
   test:
@@ -30,22 +30,27 @@ jobs:
         make clean
         make fs.img
 
-    - name: Run Lockstat Automated Test Suite (CPUS=4 & CPUS=1)
+    - name: Run Lockstat Automated Test Suite (LS01-LS08, CPUS=4 & CPUS=1)
       run: |
         chmod +x test_runner.sh
+        mkdir -p results/ci
         echo "=== [CI] RUNNING LOCKSTAT TEST SUITE (CPUS=4) ==="
-        CPUS=4 LOG_FILE=test_results_cpus4.log ./test_runner.sh
+        CPUS=4 LOG_FILE=results/ci/suite_cpus4.log ./test_runner.sh
         echo "=== [CI] RUNNING LOCKSTAT TEST SUITE (CPUS=1) ==="
-        CPUS=1 LOG_FILE=test_results_cpus1.log ./test_runner.sh
-        cat test_results_cpus4.log test_results_cpus1.log > test_results.log
+        CPUS=1 LOG_FILE=results/ci/suite_cpus1.log ./test_runner.sh
 
-    - name: Upload Test Results Artifact (Checkpoint Week 5)
+    - name: Run Lockstat Smoke Stress Test (3x CPUS=4 & 3x CPUS=1)
+      run: |
+        echo "=== [CI] RUNNING SMOKE STRESS TEST (CPUS=4, 3 iters) ==="
+        CPUS=4 LOG_FILE=results/ci/stress_cpus4.log ./test_runner.sh --stress 3
+        echo "=== [CI] RUNNING SMOKE STRESS TEST (CPUS=1, 3 iters) ==="
+        CPUS=1 LOG_FILE=results/ci/stress_cpus1.log ./test_runner.sh --stress 3
+        cat results/ci/suite_cpus4.log results/ci/suite_cpus1.log results/ci/stress_cpus4.log results/ci/stress_cpus1.log > results/ci/ci_summary.log
+
+    - name: Upload Test Results Artifact (Week 6)
       if: always()
       uses: actions/upload-artifact@v4
       with:
-        name: lockstat-checkpoint-week5-results
-        path: |
-          test_results.log
-          test_results_cpus4.log
-          test_results_cpus1.log
+        name: lockstat-week6-ci-results
+        path: results/ci/
         retention-days: 14

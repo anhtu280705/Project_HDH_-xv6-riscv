@@ -10,3 +10,7 @@ _*
 /user/usys.S
 .gdbinit
 TAGS
+test_results*.log
+test-xv6.out
+results/ci/
+results/**/*.raw.log

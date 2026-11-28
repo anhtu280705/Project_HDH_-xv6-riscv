@@ -110,11 +110,7 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
-extern void printalllockstat(void);
-
-#define MAX_REG_LOCKS 128
-extern struct spinlock *lock_registry[MAX_REG_LOCKS];
-extern int n_reg_locks;
+#define LOCKSTAT_CHUNK 8
 
 uint64
 sys_lockstat(void)
@@ -126,34 +122,37 @@ sys_lockstat(void)
 
   if (max < 0)
     return -1;
+  if (max == 0)
+    return 0;
+  if (addr == 0)
+    return -1;
 
   struct proc *p = myproc();
-  struct lockstat ls;
-  int count = 0;
+  struct lockstat chunk[LOCKSTAT_CHUNK];
+  int cursor = 0;
+  int total = 0;
 
-  for (int i = 0; i < n_reg_locks && count < max; i++) {
-    struct spinlock *lk = lock_registry[i];
-    if (lk == 0)
-      continue;
+  while (total < max) {
+    int want = max - total;
+    if (want > LOCKSTAT_CHUNK)
+      want = LOCKSTAT_CHUNK;
 
-    if (lk->acquisitions > 0) {
-      safestrcpy(ls.name, lk->name ? lk->name : "unnamed", sizeof(ls.name));
-      ls.acquisitions = lk->acquisitions;
-      ls.contended_acquisitions = lk->contended_acquisitions;
-      ls.failed_attempts = lk->failed_attempts;
+    int got = lockstat_read_chunk(&cursor, chunk, want);
+    if (got == 0)
+      break;
 
-      if (copyout(p->pagetable, p->sz, addr + count * sizeof(struct lockstat),
-                  (char *)&ls, sizeof(ls)) < 0) {
-        return -1;
-      }
-      count++;
-    }
+    uint64 bytes = (uint64)got * sizeof(struct lockstat);
+    uint64 dst = addr + (uint64)total * sizeof(struct lockstat);
+    if (dst < addr || dst + bytes < dst)
+      return -1;
+
+    if (copyout(p->pagetable, p->sz, dst, (char *)chunk, bytes) < 0)
+      return -1;
+
+    total += got;
   }
-  return count;
+  return total;
 }
-
-extern struct spinlock *lock_registry[];
-extern int n_reg_locks;
 
 uint64
 sys_lockstat_ctl(void)
@@ -161,16 +160,17 @@ sys_lockstat_ctl(void)
   int cmd;
   argint(0, &cmd);
 
-  if (cmd == 1) { // RESET
-    for (int i = 0; i < n_reg_locks; i++) {
-      struct spinlock *lk = lock_registry[i];
-      if (lk) {
-        __atomic_store_n(&lk->acquisitions, 0, __ATOMIC_RELAXED);
-        __atomic_store_n(&lk->contended_acquisitions, 0, __ATOMIC_RELAXED);
-        __atomic_store_n(&lk->failed_attempts, 0, __ATOMIC_RELAXED);
-      }
-    }
+  switch (cmd) {
+  case LOCKSTAT_CTL_RESET:
+    lockstat_reset();
     return 0;
+  case LOCKSTAT_CTL_CAP:
+    return lockstat_cap();
+  case LOCKSTAT_CTL_COUNT:
+    return lockstat_count();
+  case LOCKSTAT_CTL_DROPPED:
+    return lockstat_dropped();
+  default:
+    return -1;
   }
-  return -1;
 }

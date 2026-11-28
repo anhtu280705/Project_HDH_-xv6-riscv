@@ -1,0 +1,45 @@
+========================================
+[TEST RUNNER] Khoi dong kiem thu xv6 (CPUS=1)
+========================================
+[TEST RUNNER] Dang bien dich xv6 fs.img...
+========================================
+[STRESS RUNNER] Bat dau 10 luot stress test (CPUS=1, timeout=45s)
+========================================
+[RUNNER] Dang chay 'Stress Iter 1/10' (cmd='locktest stress', expect_panic=False, CPUS=1)...
+   -> [PASS] Stress Iter 1/10 (4.75s)
+[RUNNER] Dang chay 'Stress Iter 2/10' (cmd='locktest stress', expect_panic=False, CPUS=1)...
+   -> [PASS] Stress Iter 2/10 (4.76s)
+[RUNNER] Dang chay 'Stress Iter 3/10' (cmd='locktest stress', expect_panic=False, CPUS=1)...
+   -> [PASS] Stress Iter 3/10 (4.71s)
+[RUNNER] Dang chay 'Stress Iter 4/10' (cmd='locktest stress', expect_panic=False, CPUS=1)...
+   -> [PASS] Stress Iter 4/10 (4.87s)
+[RUNNER] Dang chay 'Stress Iter 5/10' (cmd='locktest stress', expect_panic=False, CPUS=1)...
+   -> [PASS] Stress Iter 5/10 (4.70s)
+[RUNNER] Dang chay 'Stress Iter 6/10' (cmd='locktest stress', expect_panic=False, CPUS=1)...
+   -> [PASS] Stress Iter 6/10 (4.67s)
+[RUNNER] Dang chay 'Stress Iter 7/10' (cmd='locktest stress', expect_panic=False, CPUS=1)...
+   -> [PASS] Stress Iter 7/10 (4.87s)
+[RUNNER] Dang chay 'Stress Iter 8/10' (cmd='locktest stress', expect_panic=False, CPUS=1)...
+   -> [PASS] Stress Iter 8/10 (4.65s)
+[RUNNER] Dang chay 'Stress Iter 9/10' (cmd='locktest stress', expect_panic=False, CPUS=1)...
+   -> [PASS] Stress Iter 9/10 (4.83s)
+[RUNNER] Dang chay 'Stress Iter 10/10' (cmd='locktest stress', expect_panic=False, CPUS=1)...
+   -> [PASS] Stress Iter 10/10 (4.73s)
+
+========================================
+[STRESS SUMMARY TABLE] (CPUS=1)
+ITER     STATUS   TIME(s)    DETAILS
+------------------------------------------------------------------------
+1        PASS     4.75       [PASS] STRESS: 89 locks active, total_acq=684454, all invariants OK
+2        PASS     4.76       [PASS] STRESS: 89 locks active, total_acq=661363, all invariants OK
+3        PASS     4.71       [PASS] STRESS: 90 locks active, total_acq=660752, all invariants OK
+4        PASS     4.87       [PASS] STRESS: 89 locks active, total_acq=641777, all invariants OK
+5        PASS     4.70       [PASS] STRESS: 89 locks active, total_acq=658304, all invariants OK
+6        PASS     4.67       [PASS] STRESS: 89 locks active, total_acq=663104, all invariants OK
+7        PASS     4.87       [PASS] STRESS: 89 locks active, total_acq=683856, all invariants OK
+8        PASS     4.65       [PASS] STRESS: 89 locks active, total_acq=684776, all invariants OK
+9        PASS     4.83       [PASS] STRESS: 89 locks active, total_acq=671248, all invariants OK
+10       PASS     4.73       [PASS] STRESS: 89 locks active, total_acq=673526, all invariants OK
+------------------------------------------------------------------------
+[SUMMARY] Stress test (CPUS=1): 10/10 PASS
+========================================

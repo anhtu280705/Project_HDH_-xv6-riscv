@@ -6,6 +6,8 @@ import subprocess
 import sys
 import tempfile
 
+from gen_ksym import read_elf_symbols
+
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 VERIFIER = os.path.join(SCRIPT_DIR, "verify_ksym.py")
@@ -34,12 +36,13 @@ def find_ksym(data):
         names_section[4]:names_section[4] + names_section[5]
     ]
 
-    for section in sections:
+    for index, section in enumerate(sections):
         start = section[0]
         end = names.find(b"\0", start)
 
         if end >= 0 and names[start:end] == b".ksym":
-            return section[3], section[4]
+            section_header_offset = shoff + index * shentsize
+            return section[3], section[4], section_header_offset
 
     raise ValueError("Cannot find .ksym section")
 
@@ -50,6 +53,15 @@ def run_verifier(filename):
         capture_output=True,
         text=True
     )
+
+
+def write_case(directory, name, data):
+    path = os.path.join(directory, name)
+
+    with open(path, "wb") as f:
+        f.write(data)
+
+    return path
 
 
 def expect_pass(filename):
@@ -65,7 +77,6 @@ def expect_pass(filename):
 
 def expect_fail(filename, expected_error):
     result = run_verifier(filename)
-
     output = result.stdout + result.stderr
 
     if result.returncode == 0:
@@ -94,68 +105,114 @@ def main():
     with open(source, "rb") as f:
         original = bytearray(f.read())
 
-    ksym_addr, ksym_offset = find_ksym(original)
+    ksym_addr, ksym_offset, ksym_header = find_ksym(original)
 
     with tempfile.TemporaryDirectory(
         prefix="test_verify_ksym_"
     ) as temp_dir:
 
-        # Baseline: ELF gốc phải hợp lệ.
+        # Case 1: ELF gốc hợp lệ.
         expect_pass(source)
 
-        # Case 1: Sai địa chỉ symbol đầu tiên.
+        # Case 2: Sai địa chỉ symbol đầu tiên.
         data = bytearray(original)
         data[ksym_offset] ^= 1
+        expect_fail(
+            write_case(temp_dir, "bad_addr", data),
+            "address mismatch"
+        )
 
-        path = os.path.join(temp_dir, "bad_addr")
-        with open(path, "wb") as f:
-            f.write(data)
-
-        expect_fail(path, "address mismatch")
-
-        # Case 2: Sai kích thước symbol đầu tiên.
+        # Case 3: Sai kích thước symbol đầu tiên.
         data = bytearray(original)
         data[ksym_offset + 8] ^= 1
+        expect_fail(
+            write_case(temp_dir, "bad_size", data),
+            "size mismatch"
+        )
 
-        path = os.path.join(temp_dir, "bad_size")
-        with open(path, "wb") as f:
-            f.write(data)
-
-        expect_fail(path, "size mismatch")
-
-        # Case 3: Sai ký tự đầu tiên trong tên symbol.
+        # Case 4: Sai tên symbol đầu tiên.
         data = bytearray(original)
-
         name_addr = struct.unpack_from(
             "<Q", data, ksym_offset + 16
         )[0]
-
         name_offset = ksym_offset + (name_addr - ksym_addr)
         data[name_offset] ^= 1
-
-        path = os.path.join(temp_dir, "bad_name")
-        with open(path, "wb") as f:
-            f.write(data)
-
-        expect_fail(path, "name mismatch")
-
-        # Case 4: Name pointer không hợp lệ.
-        data = bytearray(original)
-
-        struct.pack_into(
-            "<Q",
-            data,
-            ksym_offset + 16,
-            0xffffffffffffffff
+        expect_fail(
+            write_case(temp_dir, "bad_name", data),
+            "name mismatch"
         )
 
-        path = os.path.join(temp_dir, "bad_name_ptr")
-        with open(path, "wb") as f:
-            f.write(data)
+        # Case 5: Name pointer không hợp lệ.
+        data = bytearray(original)
+        struct.pack_into(
+            "<Q", data, ksym_offset + 16, 0xffffffffffffffff
+        )
+        expect_fail(
+            write_case(temp_dir, "bad_name_ptr", data),
+            "invalid name pointer"
+        )
 
-        expect_fail(path, "invalid name pointer")
+        # Case 6: ELF magic không hợp lệ.
+        data = bytearray(original)
+        data[0] = 0
+        expect_fail(
+            write_case(temp_dir, "bad_magic", data),
+            "File is not an ELF file"
+        )
 
-    print("Symbol verifier regression tests: PASS (5 checks)")
+        # Case 7: ELF class không phải ELF64.
+        data = bytearray(original)
+        data[4] = 1
+        expect_fail(
+            write_case(temp_dir, "bad_class", data),
+            "Only ELF64 is supported"
+        )
+
+        # Case 8: ELF không phải little-endian.
+        data = bytearray(original)
+        data[5] = 2
+        expect_fail(
+            write_case(temp_dir, "bad_endian", data),
+            "Only little-endian ELF is supported"
+        )
+
+        # Case 9: Section name string table index không hợp lệ.
+        data = bytearray(original)
+        struct.pack_into("<H", data, 62, 0xffff)
+        expect_fail(
+            write_case(temp_dir, "bad_shstrndx", data),
+            "Invalid ELF section headers"
+        )
+
+        # Case 10: Section .ksym có sai loại.
+        data = bytearray(original)
+        struct.pack_into("<I", data, ksym_header + 4, 8)
+        expect_fail(
+            write_case(temp_dir, "bad_ksym_type", data),
+            ".ksym is not PROGBITS"
+        )
+
+        # Case 11: Section .ksym khai báo vượt kích thước file.
+        data = bytearray(original)
+        struct.pack_into(
+            "<Q", data, ksym_header + 32, len(data) + 4096
+        )
+        expect_fail(
+            write_case(temp_dir, "bad_ksym_size", data),
+            "Invalid .ksym section size"
+        )
+
+        # Case 12: Số lượng symbol trong bảng không khớp.
+        data = bytearray(original)
+        symbol_count = len(read_elf_symbols(source))
+        count_offset = ksym_offset + 24 * symbol_count
+        struct.pack_into("<Q", data, count_offset, 0)
+        expect_fail(
+            write_case(temp_dir, "bad_symbol_count", data),
+            "Symbol count mismatch"
+        )
+
+    print("Symbol verifier regression tests: PASS (12 checks)")
     return 0
 
 

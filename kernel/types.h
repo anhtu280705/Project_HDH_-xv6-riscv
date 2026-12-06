@@ -13,6 +13,9 @@ typedef uint64 pde_t;
 #define LOCKSTAT_CTL_CAP     2
 #define LOCKSTAT_CTL_COUNT   3
 #define LOCKSTAT_CTL_DROPPED 4
+#define LOCKSTAT_CTL_ENABLE  5
+#define LOCKSTAT_CTL_DISABLE 6
+#define LOCKSTAT_CTL_STATUS  7
 
 struct lockstat {
   uint id;

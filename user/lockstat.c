@@ -97,16 +97,37 @@ main(int argc, char *argv[])
     exit(0);
   }
 
+  if (argc >= 2 &&
+      (strcmp(argv[1], "enable") == 0 || strcmp(argv[1], "on") == 0)) {
+    if (lockstat_ctl(LOCKSTAT_CTL_ENABLE) < 0) {
+      printf("lockstat: enable failed\n");
+      exit(1);
+    }
+    printf("lockstat: tracking enabled\n");
+    exit(0);
+  }
+
+  if (argc >= 2 &&
+      (strcmp(argv[1], "disable") == 0 || strcmp(argv[1], "off") == 0)) {
+    if (lockstat_ctl(LOCKSTAT_CTL_DISABLE) < 0) {
+      printf("lockstat: disable failed\n");
+      exit(1);
+    }
+    printf("lockstat: tracking disabled\n");
+    exit(0);
+  }
+
   if (argc >= 2 && strcmp(argv[1], "info") == 0) {
     int cap = lockstat_ctl(LOCKSTAT_CTL_CAP);
     int cnt = lockstat_ctl(LOCKSTAT_CTL_COUNT);
     int dropped = lockstat_ctl(LOCKSTAT_CTL_DROPPED);
-    if (cap < 0 || cnt < 0 || dropped < 0) {
+    int enabled = lockstat_ctl(LOCKSTAT_CTL_STATUS);
+    if (cap < 0 || cnt < 0 || dropped < 0 || enabled < 0) {
       printf("lockstat: info failed\n");
       exit(1);
     }
-    printf("lockstat registry: active=%d capacity=%d dropped=%d\n", cnt, cap,
-           dropped);
+    printf("lockstat registry: active=%d capacity=%d dropped=%d enabled=%d\n",
+           cnt, cap, dropped, enabled);
     exit(0);
   }
 

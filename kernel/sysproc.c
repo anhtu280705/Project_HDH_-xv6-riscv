@@ -170,6 +170,12 @@ sys_lockstat_ctl(void)
     return lockstat_count();
   case LOCKSTAT_CTL_DROPPED:
     return lockstat_dropped();
+  case LOCKSTAT_CTL_ENABLE:
+    return lockstat_set_enabled(1);
+  case LOCKSTAT_CTL_DISABLE:
+    return lockstat_set_enabled(0);
+  case LOCKSTAT_CTL_STATUS:
+    return lockstat_is_enabled();
   default:
     return -1;
   }

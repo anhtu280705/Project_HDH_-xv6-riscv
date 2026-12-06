@@ -119,6 +119,8 @@ void            lockstat_reset(void);
 int             lockstat_cap(void);
 int             lockstat_count(void);
 int             lockstat_dropped(void);
+int             lockstat_set_enabled(int);
+int             lockstat_is_enabled(void);
 void            release(struct spinlock*);
 void            push_off(void);
 void            pop_off(void);

@@ -165,6 +165,14 @@ run_boundary_checks(void)
     printf("[FAIL] BOUNDARY: max=0 did not return 0\n");
     exit(1);
   }
+  if (lockstat_ctl(LOCKSTAT_CTL_STATUS) != 1 ||
+      lockstat_ctl(LOCKSTAT_CTL_DISABLE) != 0 ||
+      lockstat_ctl(LOCKSTAT_CTL_STATUS) != 0 ||
+      lockstat_ctl(LOCKSTAT_CTL_ENABLE) != 0 ||
+      lockstat_ctl(LOCKSTAT_CTL_STATUS) != 1) {
+    printf("[FAIL] BOUNDARY: lockstat enable/disable/status toggle failed\n");
+    exit(1);
+  }
   printf("[PASS] BOUNDARY: Invalid ctl commands and user buffer checks pass\n");
 }
 
@@ -847,21 +855,35 @@ make_stress_filename(char *buf, int idx)
   buf[p] = '\0';
 }
 
-// Heavy stress workload: fork/exit, sbrk/pipe contention, snapshot reads, file I/O.
+// Heavy stress round: fork/exit, sbrk/pipe contention, snapshot/reset, file I/O.
 static void
-run_stress(void)
+run_stress_round(int round_idx, int total_rounds, int alternating_reset,
+                 uint *out_acq, uint *out_cont, uint *out_fail,
+                 int *out_reg_active)
 {
-  printf("=== BAT DAU STRESS WORKLOAD ===\n");
+  int cnt0 = lockstat_ctl(LOCKSTAT_CTL_COUNT);
+  int drop0 = lockstat_ctl(LOCKSTAT_CTL_DROPPED);
+  if (cnt0 < 0 || drop0 < 0) {
+    printf("[FAIL] STRESS: lockstat_ctl info query failed\n");
+    exit(1);
+  }
   if (lockstat_ctl(LOCKSTAT_CTL_RESET) != 0) {
     printf("[FAIL] STRESS: reset failed\n");
     exit(1);
   }
 
   const int nworkers = 4;
-  int ready_p[2];
-  if (pipe(ready_p) < 0) {
+  int shared_p[2], ready_p[2];
+  if (pipe(shared_p) < 0 || pipe(ready_p) < 0) {
     printf("[FAIL] STRESS: pipe failed\n");
     exit(1);
+  }
+
+  for (int k = 0; k < 16; k++) {
+    if (write(shared_p[1], "s", 1) != 1) {
+      printf("[FAIL] STRESS: preload shared pipe failed\n");
+      exit(1);
+    }
   }
 
   for (int w = 0; w < nworkers; w++) {
@@ -889,7 +911,12 @@ run_stress(void)
         if (gpid > 0)
           wait(0);
 
-        // 2. Memory allocator contention
+        // 2. Shared pipe multi-core contention
+        char pch;
+        if (read(shared_p[0], &pch, 1) == 1)
+          write(shared_p[1], &pch, 1);
+
+        // 3. Memory allocator contention
         for (int m = 0; m < 8; m++) {
           char *p = sbrk(4096);
           if (p != (char *)-1) {
@@ -898,17 +925,19 @@ run_stress(void)
           }
         }
 
-        // 3. Dynamic pipe registration/unregistration
-        int lp[2];
-        if (pipe(lp) >= 0) {
-          char ch = 'k';
-          write(lp[1], &ch, 1);
-          read(lp[0], &ch, 1);
-          close(lp[0]);
-          close(lp[1]);
+        // 4. Dynamic pipe registration/unregistration
+        for (int dp = 0; dp < 2; dp++) {
+          int lp[2];
+          if (pipe(lp) >= 0) {
+            char ch = 'k';
+            write(lp[1], &ch, 1);
+            read(lp[0], &ch, 1);
+            close(lp[0]);
+            close(lp[1]);
+          }
         }
 
-        // 4. File I/O exercising bcache, itable, log, sleeplock, virtio_disk
+        // 5. File I/O exercising bcache, itable, log, sleeplock, virtio_disk
         if ((it & 3) == 0) {
           int fd = open(fname, O_CREATE | O_RDWR);
           if (fd < 0) {
@@ -943,10 +972,12 @@ run_stress(void)
           }
         }
 
-        // 5. Concurrent lockstat snapshot verification
+        // 6. Concurrent lockstat snapshot verification
         int n = lockstat(g_s0, MAX_LOCKS);
         verify_snapshot(g_s0, n, "STRESS-worker");
       }
+      close(shared_p[0]);
+      close(shared_p[1]);
       exit(0);
     }
   }
@@ -958,6 +989,12 @@ run_stress(void)
   close(ready_p[0]);
 
   for (int k = 0; k < 40; k++) {
+    if (alternating_reset && (k % 12) == 6) {
+      if (lockstat_ctl(LOCKSTAT_CTL_RESET) != 0) {
+        printf("[FAIL] STRESS: alternating reset failed\n");
+        exit(1);
+      }
+    }
     int n = lockstat(g_s1, MAX_LOCKS);
     verify_snapshot(g_s1, n, "STRESS-parent");
     pause(1);
@@ -971,16 +1008,414 @@ run_stress(void)
     }
   }
 
+  close(shared_p[0]);
+  close(shared_p[1]);
   sync();
+
+  int cnt_after = lockstat_ctl(LOCKSTAT_CTL_COUNT);
+  int drop_after = lockstat_ctl(LOCKSTAT_CTL_DROPPED);
+  int cap = lockstat_ctl(LOCKSTAT_CTL_CAP);
+  if (cnt_after != cnt0) {
+    printf("[FAIL] STRESS: registry slot leak in cycle %d/%d (before=%d, "
+           "after=%d)\n",
+           round_idx, total_rounds, cnt0, cnt_after);
+    exit(1);
+  }
+  if (drop_after != drop0) {
+    printf("[FAIL] STRESS: unexpected registry overflow in cycle %d/%d "
+           "(dropped %d->%d)\n",
+           round_idx, total_rounds, drop0, drop_after);
+    exit(1);
+  }
 
   int n_end = lockstat(g_s0, MAX_LOCKS);
   verify_snapshot(g_s0, n_end, "STRESS-final");
   uint total_acq = 0;
-  for (int i = 0; i < n_end; i++)
+  uint total_cont = 0;
+  uint total_fail = 0;
+  for (int i = 0; i < n_end; i++) {
     total_acq += g_s0[i].acquisitions;
-  printf("[PASS] STRESS: %d locks active, total_acq=%d, all invariants OK\n",
-         n_end, total_acq);
+    total_cont += g_s0[i].contended_acquisitions;
+    total_fail += g_s0[i].failed_attempts;
+  }
+
+  if (total_rounds > 1) {
+    printf("[CYCLE %d/%d] reg_active=%d/%d dropped=%d exported=%d acq=%d "
+           "contended=%d failed=%d leak=0 OK\n",
+           round_idx, total_rounds, cnt_after, cap, drop_after, n_end,
+           total_acq, total_cont, total_fail);
+  }
+
+  if (out_acq)
+    *out_acq = total_acq;
+  if (out_cont)
+    *out_cont = total_cont;
+  if (out_fail)
+    *out_fail = total_fail;
+  if (out_reg_active)
+    *out_reg_active = cnt_after;
+}
+
+static void
+run_stress(void)
+{
+  printf("=== BAT DAU STRESS WORKLOAD ===\n");
+  uint acq = 0, cont = 0, fail = 0;
+  int reg_active = 0;
+  run_stress_round(1, 1, 0, &acq, &cont, &fail, &reg_active);
+  printf("[PASS] STRESS: reg=%d (leak=0), total_acq=%d, contended=%d, all "
+         "invariants OK\n",
+         reg_active, acq, cont);
   printf("=== STRESS_TEST: [PASS] ===\n");
+}
+
+static void
+run_long_stress(int cycles)
+{
+  if (cycles < 1)
+    cycles = 1;
+  printf("=== BAT DAU LONG STRESS (%d CYCLES) ===\n", cycles);
+  int cap = lockstat_ctl(LOCKSTAT_CTL_CAP);
+  uint sum_acq = 0;
+  int last_reg = 0;
+  for (int c = 1; c <= cycles; c++) {
+    uint acq = 0, cont = 0, fail = 0;
+    run_stress_round(c, cycles, 1, &acq, &cont, &fail, &last_reg);
+    sum_acq += acq;
+  }
+  printf("[PASS] LONG_STRESS: cycles=%d reg_active=%d/%d (leak=0) "
+         "total_acq=%d all invariants OK\n",
+         cycles, last_reg, cap, sum_acq);
+  printf("=== LONG_STRESS_TEST: [PASS] ===\n");
+}
+
+static void
+run_pulse(int duration_ticks, int post_wait_ticks)
+{
+  if (duration_ticks < 5)
+    duration_ticks = 5;
+  if (duration_ticks > 100)
+    duration_ticks = 100;
+  if (post_wait_ticks < 0)
+    post_wait_ticks = 0;
+  if (post_wait_ticks > 100)
+    post_wait_ticks = 100;
+
+  int shared_p[2];
+  if (pipe(shared_p) < 0)
+    exit(1);
+  for (int k = 0; k < 32; k++)
+    write(shared_p[1], "p", 1);
+
+  uint t0 = uptime();
+  const int nworkers = 4;
+  for (int w = 0; w < nworkers; w++) {
+    int pid = fork();
+    if (pid == 0) {
+      char ch;
+      while ((int)(uptime() - t0) < duration_ticks) {
+        if (read(shared_p[0], &ch, 1) == 1)
+          write(shared_p[1], &ch, 1);
+        char *m = sbrk(4096);
+        if (m != (char *)-1) {
+          m[0] = ch;
+          sbrk(-4096);
+        }
+        int lp[2];
+        if (pipe(lp) >= 0) {
+          write(lp[1], &ch, 1);
+          read(lp[0], &ch, 1);
+          close(lp[0]);
+          close(lp[1]);
+        }
+      }
+      close(shared_p[0]);
+      close(shared_p[1]);
+      exit(0);
+    }
+  }
+
+  for (int w = 0; w < nworkers; w++)
+    wait(0);
+  close(shared_p[0]);
+  close(shared_p[1]);
+  if (post_wait_ticks > 0)
+    pause(post_wait_ticks);
+  printf("[PULSE_DONE]\n");
+}
+
+static void
+run_bench(char *mode, char *ctl, int iters)
+{
+  if (strcmp(ctl, "off") == 0) {
+    if (lockstat_ctl(LOCKSTAT_CTL_DISABLE) < 0) {
+      printf("[FAIL] BENCH: disable failed\n");
+      exit(1);
+    }
+  } else if (strcmp(ctl, "on") == 0) {
+    if (lockstat_ctl(LOCKSTAT_CTL_ENABLE) < 0 ||
+        lockstat_ctl(LOCKSTAT_CTL_RESET) != 0) {
+      printf("[FAIL] BENCH: enable/reset failed\n");
+      exit(1);
+    }
+  } else if (strcmp(ctl, "skip") != 0) {
+    printf("[FAIL] BENCH: unknown ctl '%s'\n", ctl);
+    exit(1);
+  }
+
+  if (strcmp(mode, "light") == 0) {
+    if (iters <= 0)
+      iters = 8000;
+    int p[2];
+    if (pipe(p) < 0) {
+      printf("[FAIL] BENCH: pipe failed\n");
+      exit(1);
+    }
+
+    uint ta = uptime();
+    while (uptime() == ta)
+      ;
+    uint t0 = uptime();
+    printf("[BENCH_START]\n");
+
+    char ch = 'b';
+    volatile uint sink = 0;
+    for (int i = 0; i < iters; i++) {
+      if (write(p[1], &ch, 1) != 1 || read(p[0], &ch, 1) != 1) {
+        printf("[FAIL] BENCH: light pipe IO failed\n");
+        exit(1);
+      }
+      char *m = sbrk(4096);
+      if (m != (char *)-1) {
+        m[0] = (char)(i & 0xff);
+        sink += (uint)m[0];
+        sbrk(-4096);
+      }
+      sink += uptime();
+    }
+
+    uint t1 = uptime();
+    printf("[BENCH_END] ticks=%d ops=%d sink=%d\n", (int)(t1 - t0), iters,
+           (int)sink);
+    close(p[0]);
+    close(p[1]);
+
+    if (strcmp(ctl, "on") == 0) {
+      int n = lockstat(g_s0, MAX_LOCKS);
+      verify_snapshot(g_s0, n, "BENCH-light");
+      uint acq = 0, cont = 0, fail = 0;
+      for (int i = 0; i < n; i++) {
+        acq += g_s0[i].acquisitions;
+        cont += g_s0[i].contended_acquisitions;
+        fail += g_s0[i].failed_attempts;
+      }
+      printf("[BENCH_STATS] locks=%d acq=%d cont=%d fail=%d snaps=0\n", n, acq,
+             cont, fail);
+    }
+    printf("=== BENCH_TEST: [PASS] ===\n");
+    return;
+  }
+
+  int with_reader = (strcmp(mode, "reader") == 0);
+  if (strcmp(mode, "contended") != 0 && !with_reader) {
+    printf("[FAIL] BENCH: unknown mode '%s'\n", mode);
+    exit(1);
+  }
+  if (iters <= 0)
+    iters = 4000;
+
+  const int nworkers = 4;
+  int shared_p[2], ready_p[2], go_p[2], done_p[2], snap_p[2];
+  if (pipe(shared_p) < 0 || pipe(ready_p) < 0 || pipe(go_p) < 0 ||
+      pipe(done_p) < 0 || pipe(snap_p) < 0) {
+    printf("[FAIL] BENCH: pipe setup failed\n");
+    exit(1);
+  }
+  for (int k = 0; k < 32; k++) {
+    if (write(shared_p[1], "x", 1) != 1) {
+      printf("[FAIL] BENCH: preload failed\n");
+      exit(1);
+    }
+  }
+
+  for (int w = 0; w < nworkers; w++) {
+    int pid = fork();
+    if (pid < 0) {
+      printf("[FAIL] BENCH: fork worker failed\n");
+      exit(1);
+    }
+    if (pid == 0) {
+      close(ready_p[0]);
+      close(go_p[1]);
+      close(done_p[0]);
+      close(snap_p[0]);
+      close(snap_p[1]);
+
+      write(ready_p[1], "r", 1);
+      close(ready_p[1]);
+
+      char g;
+      while (read(go_p[0], &g, 1) > 0)
+        ;
+      close(go_p[0]);
+
+      char ch;
+      volatile uint sink = 0;
+      for (int j = 0; j < iters; j++) {
+        if (read(shared_p[0], &ch, 1) == 1)
+          write(shared_p[1], &ch, 1);
+        char *m = sbrk(4096);
+        if (m != (char *)-1) {
+          m[0] = (char)(j & 0xff);
+          sink += (uint)m[0];
+          sbrk(-4096);
+        }
+        sink += uptime();
+        if ((j & 7) == 0) {
+          int lp[2];
+          if (pipe(lp) >= 0) {
+            write(lp[1], "c", 1);
+            read(lp[0], &ch, 1);
+            close(lp[0]);
+            close(lp[1]);
+          }
+        }
+      }
+
+      close(shared_p[0]);
+      close(shared_p[1]);
+      write(done_p[1], "d", 1);
+      close(done_p[1]);
+      exit(0);
+    }
+  }
+
+  int reader_pid = -1;
+  if (with_reader) {
+    reader_pid = fork();
+    if (reader_pid < 0) {
+      printf("[FAIL] BENCH: fork reader failed\n");
+      exit(1);
+    }
+    if (reader_pid == 0) {
+      close(shared_p[0]);
+      close(shared_p[1]);
+      close(ready_p[0]);
+      close(go_p[1]);
+      close(done_p[0]);
+      close(done_p[1]);
+      close(snap_p[0]);
+
+      write(ready_p[1], "r", 1);
+      close(ready_p[1]);
+
+      char g;
+      while (read(go_p[0], &g, 1) > 0)
+        ;
+      close(go_p[0]);
+
+      uint snaps = 0;
+      for (uint iter = 0;; iter++) {
+        int n = lockstat(g_s0, MAX_LOCKS);
+        if (n < 0)
+          exit(1);
+        verify_snapshot(g_s0, n, "BENCH-reader");
+        snaps++;
+        if ((iter & 7) == 7) {
+          char sb = 's';
+          if (write(snap_p[1], &sb, 1) != 1)
+            break;
+          if (pause(1) < 0)
+            break;
+        }
+      }
+      close(snap_p[1]);
+      exit(0);
+    }
+  }
+
+  close(ready_p[1]);
+  close(go_p[0]);
+  close(done_p[1]);
+  close(snap_p[1]);
+
+  int nready = nworkers + (with_reader ? 1 : 0);
+  char sig;
+  for (int i = 0; i < nready; i++) {
+    if (read(ready_p[0], &sig, 1) != 1) {
+      printf("[FAIL] BENCH: ready sync failed\n");
+      exit(1);
+    }
+  }
+  close(ready_p[0]);
+
+  uint ta = uptime();
+  while (uptime() == ta)
+    ;
+  uint t0 = uptime();
+  printf("[BENCH_START]\n");
+
+  close(go_p[1]);
+
+  for (int i = 0; i < nworkers; i++) {
+    if (read(done_p[0], &sig, 1) != 1) {
+      printf("[FAIL] BENCH: worker done sync failed\n");
+      exit(1);
+    }
+  }
+  close(done_p[0]);
+
+  uint t1 = uptime();
+  int total_ops = nworkers * iters;
+  printf("[BENCH_END] ticks=%d ops=%d\n", (int)(t1 - t0), total_ops);
+
+  uint snaps = 0;
+  if (with_reader)
+    kill(reader_pid);
+
+  int nwait = nworkers + (with_reader ? 1 : 0);
+  for (int i = 0; i < nwait; i++) {
+    int st = 0;
+    int cpid = wait(&st);
+    if (cpid < 0) {
+      printf("[FAIL] BENCH: wait failed\n");
+      exit(1);
+    }
+    if (with_reader && cpid == reader_pid) {
+      if (st != 0 && st != -1) {
+        printf("[FAIL] BENCH: reader exited abnormally (%d)\n", st);
+        exit(1);
+      }
+    } else if (st != 0) {
+      printf("[FAIL] BENCH: child exited abnormally (%d)\n", st);
+      exit(1);
+    }
+  }
+
+  if (with_reader) {
+    char buf[32];
+    int nr;
+    while ((nr = read(snap_p[0], buf, sizeof(buf))) > 0)
+      snaps += (uint)nr * 8;
+  }
+  close(snap_p[0]);
+
+  close(shared_p[0]);
+  close(shared_p[1]);
+
+  if (strcmp(ctl, "on") == 0) {
+    int n = lockstat(g_s0, MAX_LOCKS);
+    verify_snapshot(g_s0, n, "BENCH-final");
+    uint acq = 0, cont = 0, fail = 0;
+    for (int i = 0; i < n; i++) {
+      acq += g_s0[i].acquisitions;
+      cont += g_s0[i].contended_acquisitions;
+      fail += g_s0[i].failed_attempts;
+    }
+    printf("[BENCH_STATS] locks=%d acq=%d cont=%d fail=%d snaps=%d\n", n, acq,
+           cont, fail, snaps);
+  }
+  printf("=== BENCH_TEST: [PASS] ===\n");
 }
 
 static void
@@ -1056,6 +1491,27 @@ main(int argc, char *argv[])
     }
     if (strcmp(argv[1], "stress") == 0) {
       run_stress();
+      exit(0);
+    }
+    if (strcmp(argv[1], "longstress") == 0) {
+      int cycles = (argc >= 3) ? atoi(argv[2]) : 5;
+      run_long_stress(cycles);
+      exit(0);
+    }
+    if (strcmp(argv[1], "pulse") == 0) {
+      int ticks = (argc >= 3) ? atoi(argv[2]) : 15;
+      int wait_ticks = (argc >= 4) ? atoi(argv[3]) : 0;
+      run_pulse(ticks, wait_ticks);
+      exit(0);
+    }
+    if (strcmp(argv[1], "bench") == 0) {
+      if (argc < 4) {
+        printf("Usage: locktest bench <light|contended|reader> <skip|off|on> "
+               "[iters]\n");
+        exit(1);
+      }
+      int iters = (argc >= 5) ? atoi(argv[4]) : 0;
+      run_bench(argv[2], argv[3], iters);
       exit(0);
     }
     if (strcmp(argv[1], "boundary") == 0) {

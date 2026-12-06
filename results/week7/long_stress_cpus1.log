@@ -1,0 +1,75 @@
+========================================
+[TEST RUNNER] Khoi dong kiem thu xv6 (CPUS=1)
+========================================
+[BUILD] Dang bien dich xv6 fs.img (default)...
+========================================
+[LONG STRESS] Bat dau 10 luot QEMU x 3 chu ky lien tuc = 30 chu ky (CPUS=1, timeout=60s/luot)
+========================================
+[RUNNER] Dang chay 'LongStress Boot 1/10 (3 cycles)' (cmd='locktest longstress 3', expect_panic=False, CPUS=1)...
+   -> [PASS] LongStress Boot 1/10 (3 cycles) (13.00s)
+   [CYCLE 1/3] reg_active=156/192 dropped=0 exported=69 acq=2270 contended=0 failed=0 leak=0 OK
+   [CYCLE 2/3] reg_active=156/192 dropped=0 exported=69 acq=2270 contended=0 failed=0 leak=0 OK
+   [CYCLE 3/3] reg_active=156/192 dropped=0 exported=69 acq=2270 contended=0 failed=0 leak=0 OK
+[RUNNER] Dang chay 'LongStress Boot 2/10 (3 cycles)' (cmd='locktest longstress 3', expect_panic=False, CPUS=1)...
+   -> [PASS] LongStress Boot 2/10 (3 cycles) (13.55s)
+   [CYCLE 1/3] reg_active=156/192 dropped=0 exported=69 acq=2270 contended=0 failed=0 leak=0 OK
+   [CYCLE 2/3] reg_active=156/192 dropped=0 exported=69 acq=2270 contended=0 failed=0 leak=0 OK
+   [CYCLE 3/3] reg_active=156/192 dropped=0 exported=82 acq=10780 contended=0 failed=0 leak=0 OK
+[RUNNER] Dang chay 'LongStress Boot 3/10 (3 cycles)' (cmd='locktest longstress 3', expect_panic=False, CPUS=1)...
+   -> [PASS] LongStress Boot 3/10 (3 cycles) (12.80s)
+   [CYCLE 1/3] reg_active=156/192 dropped=0 exported=69 acq=2270 contended=0 failed=0 leak=0 OK
+   [CYCLE 2/3] reg_active=156/192 dropped=0 exported=69 acq=2270 contended=0 failed=0 leak=0 OK
+   [CYCLE 3/3] reg_active=156/192 dropped=0 exported=86 acq=160599 contended=0 failed=0 leak=0 OK
+[RUNNER] Dang chay 'LongStress Boot 4/10 (3 cycles)' (cmd='locktest longstress 3', expect_panic=False, CPUS=1)...
+   -> [PASS] LongStress Boot 4/10 (3 cycles) (12.86s)
+   [CYCLE 1/3] reg_active=156/192 dropped=0 exported=69 acq=2270 contended=0 failed=0 leak=0 OK
+   [CYCLE 2/3] reg_active=156/192 dropped=0 exported=85 acq=88585 contended=0 failed=0 leak=0 OK
+   [CYCLE 3/3] reg_active=156/192 dropped=0 exported=69 acq=2270 contended=0 failed=0 leak=0 OK
+[RUNNER] Dang chay 'LongStress Boot 5/10 (3 cycles)' (cmd='locktest longstress 3', expect_panic=False, CPUS=1)...
+   -> [PASS] LongStress Boot 5/10 (3 cycles) (13.08s)
+   [CYCLE 1/3] reg_active=156/192 dropped=0 exported=69 acq=2270 contended=0 failed=0 leak=0 OK
+   [CYCLE 2/3] reg_active=156/192 dropped=0 exported=69 acq=2270 contended=0 failed=0 leak=0 OK
+   [CYCLE 3/3] reg_active=156/192 dropped=0 exported=82 acq=14546 contended=0 failed=0 leak=0 OK
+[RUNNER] Dang chay 'LongStress Boot 6/10 (3 cycles)' (cmd='locktest longstress 3', expect_panic=False, CPUS=1)...
+   -> [PASS] LongStress Boot 6/10 (3 cycles) (13.20s)
+   [CYCLE 1/3] reg_active=156/192 dropped=0 exported=69 acq=2270 contended=0 failed=0 leak=0 OK
+   [CYCLE 2/3] reg_active=156/192 dropped=0 exported=69 acq=2270 contended=0 failed=0 leak=0 OK
+   [CYCLE 3/3] reg_active=156/192 dropped=0 exported=69 acq=2270 contended=0 failed=0 leak=0 OK
+[RUNNER] Dang chay 'LongStress Boot 7/10 (3 cycles)' (cmd='locktest longstress 3', expect_panic=False, CPUS=1)...
+   -> [PASS] LongStress Boot 7/10 (3 cycles) (13.41s)
+   [CYCLE 1/3] reg_active=156/192 dropped=0 exported=69 acq=2270 contended=0 failed=0 leak=0 OK
+   [CYCLE 2/3] reg_active=156/192 dropped=0 exported=69 acq=2270 contended=0 failed=0 leak=0 OK
+   [CYCLE 3/3] reg_active=156/192 dropped=0 exported=69 acq=2270 contended=0 failed=0 leak=0 OK
+[RUNNER] Dang chay 'LongStress Boot 8/10 (3 cycles)' (cmd='locktest longstress 3', expect_panic=False, CPUS=1)...
+   -> [PASS] LongStress Boot 8/10 (3 cycles) (12.73s)
+   [CYCLE 1/3] reg_active=156/192 dropped=0 exported=69 acq=2270 contended=0 failed=0 leak=0 OK
+   [CYCLE 2/3] reg_active=156/192 dropped=0 exported=85 acq=131681 contended=0 failed=0 leak=0 OK
+   [CYCLE 3/3] reg_active=156/192 dropped=0 exported=69 acq=2270 contended=0 failed=0 leak=0 OK
+[RUNNER] Dang chay 'LongStress Boot 9/10 (3 cycles)' (cmd='locktest longstress 3', expect_panic=False, CPUS=1)...
+   -> [PASS] LongStress Boot 9/10 (3 cycles) (12.80s)
+   [CYCLE 1/3] reg_active=156/192 dropped=0 exported=69 acq=2270 contended=0 failed=0 leak=0 OK
+   [CYCLE 2/3] reg_active=156/192 dropped=0 exported=85 acq=84388 contended=0 failed=0 leak=0 OK
+   [CYCLE 3/3] reg_active=156/192 dropped=0 exported=69 acq=2270 contended=0 failed=0 leak=0 OK
+[RUNNER] Dang chay 'LongStress Boot 10/10 (3 cycles)' (cmd='locktest longstress 3', expect_panic=False, CPUS=1)...
+   -> [PASS] LongStress Boot 10/10 (3 cycles) (12.74s)
+   [CYCLE 1/3] reg_active=156/192 dropped=0 exported=69 acq=2270 contended=0 failed=0 leak=0 OK
+   [CYCLE 2/3] reg_active=156/192 dropped=0 exported=69 acq=2270 contended=0 failed=0 leak=0 OK
+   [CYCLE 3/3] reg_active=156/192 dropped=0 exported=69 acq=2270 contended=0 failed=0 leak=0 OK
+
+========================================
+[LONG STRESS SUMMARY TABLE] (CPUS=1)
+BOOT     STATUS   TIME(s)   CYCLES   DETAILS
+----------------------------------------------------------------------------------------
+1        PASS     13.00     3/3     [PASS] LONG_STRESS: cycles=3 reg_active=156/192 (leak=0) total_acq=6810 all invariants OK
+2        PASS     13.55     3/3     [PASS] LONG_STRESS: cycles=3 reg_active=156/192 (leak=0) total_acq=15320 all invariants OK
+3        PASS     12.80     3/3     [PASS] LONG_STRESS: cycles=3 reg_active=156/192 (leak=0) total_acq=165139 all invariants OK
+4        PASS     12.86     3/3     [PASS] LONG_STRESS: cycles=3 reg_active=156/192 (leak=0) total_acq=93125 all invariants OK
+5        PASS     13.08     3/3     [PASS] LONG_STRESS: cycles=3 reg_active=156/192 (leak=0) total_acq=19086 all invariants OK
+6        PASS     13.20     3/3     [PASS] LONG_STRESS: cycles=3 reg_active=156/192 (leak=0) total_acq=6810 all invariants OK
+7        PASS     13.41     3/3     [PASS] LONG_STRESS: cycles=3 reg_active=156/192 (leak=0) total_acq=6810 all invariants OK
+8        PASS     12.73     3/3     [PASS] LONG_STRESS: cycles=3 reg_active=156/192 (leak=0) total_acq=136221 all invariants OK
+9        PASS     12.80     3/3     [PASS] LONG_STRESS: cycles=3 reg_active=156/192 (leak=0) total_acq=88928 all invariants OK
+10       PASS     12.74     3/3     [PASS] LONG_STRESS: cycles=3 reg_active=156/192 (leak=0) total_acq=6810 all invariants OK
+----------------------------------------------------------------------------------------
+[SUMMARY] Long stress (CPUS=1): 10/10 boots PASS, 30/30 cycles PASS, registry slot leaks=0
+========================================

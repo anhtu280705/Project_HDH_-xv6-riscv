@@ -8,6 +8,8 @@
 #include "proc.h"
 #include "defs.h"
 
+#ifndef LOCKSTAT_NO_INST
+
 // Lock registry capacity: accommodates 155 static kernel/sleeplocks
 // plus dynamic pipe locks while remaining small enough to test overflow.
 #define MAX_REG_LOCKS 192
@@ -22,6 +24,7 @@ static uint reg_lock = 0;
 static uint next_lock_id = 1;
 static int reg_active_count = 0;
 static int reg_overflow_count = 0;
+static int lockstat_enabled = 1;
 
 // Internal raw lock protecting lock_registry without recursive instrumentation.
 static void
@@ -197,6 +200,81 @@ lockstat_dropped(void)
   return d;
 }
 
+int
+lockstat_set_enabled(int enabled)
+{
+  __atomic_store_n(&lockstat_enabled, enabled ? 1 : 0, __ATOMIC_SEQ_CST);
+  return 0;
+}
+
+int
+lockstat_is_enabled(void)
+{
+  return __atomic_load_n(&lockstat_enabled, __ATOMIC_ACQUIRE);
+}
+
+#else
+
+void
+initlock(struct spinlock *lk, char *name)
+{
+  lk->name = name;
+  lk->locked = 0;
+  lk->cpu = 0;
+}
+
+void
+unregister_lock(struct spinlock *lk)
+{
+  (void)lk;
+}
+
+int
+lockstat_read_chunk(int *cursor, struct lockstat *out, int want)
+{
+  (void)cursor;
+  (void)out;
+  (void)want;
+  return 0;
+}
+
+void
+lockstat_reset(void)
+{
+}
+
+int
+lockstat_cap(void)
+{
+  return 0;
+}
+
+int
+lockstat_count(void)
+{
+  return 0;
+}
+
+int
+lockstat_dropped(void)
+{
+  return 0;
+}
+
+int
+lockstat_set_enabled(int enabled)
+{
+  return enabled ? -1 : 0;
+}
+
+int
+lockstat_is_enabled(void)
+{
+  return 0;
+}
+
+#endif
+
 // Acquire the lock.
 // Loops (spins) until the lock is acquired.
 void
@@ -206,30 +284,41 @@ acquire(struct spinlock *lk)
   if (holding(lk))
     panic("acquire");
 
+#ifdef LOCKSTAT_NO_INST
+  while (__sync_lock_test_and_set(&lk->locked, 1) != 0)
+    ;
+  __sync_synchronize();
+#else
+  int track = __atomic_load_n(&lockstat_enabled, __ATOMIC_RELAXED);
   int contended = 0;
   uint spins = 0;
 
   // Spin locally without touching shared counters until ownership is acquired.
   while (__sync_lock_test_and_set(&lk->locked, 1) != 0) {
-    spins++;
-    contended = 1;
+    if (track) {
+      spins++;
+      contended = 1;
+    }
   }
 
   // Tell the C compiler and the processor to not move loads or stores...
   __sync_synchronize();
 
-  // Only the lock holder writes stat_seq and raw counters; fence orders
-  // odd seq publication before counter stores for concurrent snapshot readers.
-  uint seq = __atomic_load_n(&lk->stat_seq, __ATOMIC_RELAXED);
-  __atomic_store_n(&lk->stat_seq, seq + 1, __ATOMIC_SEQ_CST);
-  __atomic_store_n(&lk->acquisitions, lk->acquisitions + 1, __ATOMIC_RELAXED);
-  if (contended) {
-    __atomic_store_n(&lk->contended_acquisitions,
-                     lk->contended_acquisitions + 1, __ATOMIC_RELAXED);
-    __atomic_store_n(&lk->failed_attempts, lk->failed_attempts + spins,
-                     __ATOMIC_RELAXED);
+  if (track) {
+    // Only the lock holder writes stat_seq and raw counters; fence orders
+    // odd seq publication before counter stores for concurrent snapshot readers.
+    uint seq = __atomic_load_n(&lk->stat_seq, __ATOMIC_RELAXED);
+    __atomic_store_n(&lk->stat_seq, seq + 1, __ATOMIC_SEQ_CST);
+    __atomic_store_n(&lk->acquisitions, lk->acquisitions + 1, __ATOMIC_RELAXED);
+    if (contended) {
+      __atomic_store_n(&lk->contended_acquisitions,
+                       lk->contended_acquisitions + 1, __ATOMIC_RELAXED);
+      __atomic_store_n(&lk->failed_attempts, lk->failed_attempts + spins,
+                       __ATOMIC_RELAXED);
+    }
+    __atomic_store_n(&lk->stat_seq, seq + 2, __ATOMIC_RELEASE);
   }
-  __atomic_store_n(&lk->stat_seq, seq + 2, __ATOMIC_RELEASE);
+#endif
 
   lk->cpu = mycpu();
 }
@@ -311,10 +400,14 @@ pop_off(void)
 void
 printlockstat(struct spinlock *lk)
 {
+#ifdef LOCKSTAT_NO_INST
+  printk("lock %s: instrumentation disabled\n", lk->name);
+#else
   uint acq, cont, fail;
   read_raw_counters(lk, &acq, &cont, &fail);
   printk("lock %s: acquires=%d contended=%d failed=%d\n", lk->name, acq, cont,
          fail);
+#endif
 }
 
 extern struct spinlock wait_lock;
@@ -331,7 +424,11 @@ printalllockstat(void)
   printlockstat(&pid_lock);
   printlockstat(&kmem.lock);
   for (int i = 0; i < NPROC; i++) {
+#ifdef LOCKSTAT_NO_INST
+    (void)i;
+#else
     if (proc[i].lock.acquisitions > 0)
       printlockstat(&proc[i].lock);
+#endif
   }
 }

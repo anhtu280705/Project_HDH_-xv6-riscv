@@ -39,18 +39,25 @@ jobs:
         echo "=== [CI] RUNNING LOCKSTAT TEST SUITE (CPUS=1) ==="
         CPUS=1 LOG_FILE=results/ci/suite_cpus1.log ./test_runner.sh
 
-    - name: Run Lockstat Smoke Stress Test (3x CPUS=4 & 3x CPUS=1)
+    - name: Run Lockstat Long-Stress Smoke (CPUS=4 & CPUS=1)
       run: |
-        echo "=== [CI] RUNNING SMOKE STRESS TEST (CPUS=4, 3 iters) ==="
-        CPUS=4 LOG_FILE=results/ci/stress_cpus4.log ./test_runner.sh --stress 3
-        echo "=== [CI] RUNNING SMOKE STRESS TEST (CPUS=1, 3 iters) ==="
-        CPUS=1 LOG_FILE=results/ci/stress_cpus1.log ./test_runner.sh --stress 3
-        cat results/ci/suite_cpus4.log results/ci/suite_cpus1.log results/ci/stress_cpus4.log results/ci/stress_cpus1.log > results/ci/ci_summary.log
+        echo "=== [CI] RUNNING LONG-STRESS SMOKE (CPUS=4, 3x2 cycles) ==="
+        ./test_runner.sh --cpus 4 --long-stress --stress-iters 3 --long-cycles 2 --log results/ci/long_stress_cpus4.log
+        echo "=== [CI] RUNNING LONG-STRESS SMOKE (CPUS=1, 3x2 cycles) ==="
+        ./test_runner.sh --cpus 1 --long-stress --stress-iters 3 --long-cycles 2 --log results/ci/long_stress_cpus1.log
 
-    - name: Upload Test Results Artifact (Week 6)
+    - name: Run Lockstat Overhead Smoke Benchmark & Automated Demo
+      run: |
+        echo "=== [CI] RUNNING OVERHEAD SMOKE BENCHMARK ==="
+        ./test_runner.sh --bench --bench-runs 3 --bench-light-iters 3000 --bench-cont-iters 1500 --bench-report results/ci/overhead_smoke.md --log results/ci/overhead_smoke.log
+        echo "=== [CI] RUNNING AUTOMATED DEMO (CPUS=4) ==="
+        ./test_runner.sh --cpus 4 --demo --log results/ci/demo_output.log
+        cat results/ci/suite_cpus4.log results/ci/suite_cpus1.log results/ci/long_stress_cpus4.log results/ci/long_stress_cpus1.log results/ci/demo_output.log > results/ci/ci_summary.log
+
+    - name: Upload Test Results Artifact (Week 7)
       if: always()
       uses: actions/upload-artifact@v4
       with:
-        name: lockstat-week6-ci-results
+        name: lockstat-week7-ci-results
         path: results/ci/
         retention-days: 14

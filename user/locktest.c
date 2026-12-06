@@ -1284,7 +1284,8 @@ run_bench(char *mode, char *ctl, int iters)
 
       close(shared_p[0]);
       close(shared_p[1]);
-      write(done_p[1], "d", 1);
+      char sig_ch = (sink & 1) ? 'D' : 'd';
+      write(done_p[1], &sig_ch, 1);
       close(done_p[1]);
       exit(0);
     }
@@ -1314,14 +1315,12 @@ run_bench(char *mode, char *ctl, int iters)
         ;
       close(go_p[0]);
 
-      uint snaps = 0;
-      for (uint iter = 0;; iter++) {
+      for (uint snaps = 1;; snaps++) {
         int n = lockstat(g_s0, MAX_LOCKS);
         if (n < 0)
           exit(1);
         verify_snapshot(g_s0, n, "BENCH-reader");
-        snaps++;
-        if ((iter & 7) == 7) {
+        if ((snaps & 7) == 0) {
           char sb = 's';
           if (write(snap_p[1], &sb, 1) != 1)
             break;

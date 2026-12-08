@@ -166,13 +166,13 @@ def run_suite(cpus, f_log):
 
     total = len(test_suite)
 
-    # IN01 Integration Hook (kprof + lockstat)
+    # IN01 Integration Hook (kprof + lockstat + backtrace)
     if detect_kprof():
-        in01_cmd = "kprof start; lockstat reset; locktest contention; kprof stop; kprof show; lockstat"
+        in01_cmd = f"kprof start; lockstat reset; locktest contention {cpu_flag}; kprof stop; kprof top; lockstat; bttest"
         ok, log, _ = run_test_case(
-            "IN01: Integration kprof + lockstat",
+            "IN01: Integration kprof + lockstat + backtrace",
             in01_cmd,
-            "CONTENTION_TEST: [PASS]",
+            "ksym_test: PASS",
             f_log,
             False,
             35,

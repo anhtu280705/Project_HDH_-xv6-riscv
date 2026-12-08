@@ -1,0 +1,134 @@
+========================================
+[TEST RUNNER] Khoi dong kiem thu xv6 (CPUS=4)
+========================================
+========================================
+[BENCHMARK] Bat dau do Overhead lockstat (runs=7/cau hinh)
+========================================
+[BUILD] Dang don dep (make clean)...
+[BUILD] Dang bien dich xv6 fs.img (LOCKSTAT=0)...
+[WARMUP] Chay 1 luot lam nong QEMU (LOCKSTAT=0)...
+
+--- [ROUND 1/7] (LOCKSTAT=0) ---
+   -> light1_raw (Light (CPUS=1) | Compile Baseline (LOCKSTAT=0)): wall=1835.6ms | ticks=18 | thr=4358.2 ops/s | acq=0 | cont=0 | snaps=0
+   -> light4_raw (Light (CPUS=4) | Compile Baseline (LOCKSTAT=0)): wall=1948.4ms | ticks=19 | thr=4106.0 ops/s | acq=0 | cont=0 | snaps=0
+   -> cont4_raw  (Contended (CPUS=4) | Compile Baseline (LOCKSTAT=0)): wall=2256.5ms | ticks=22 | thr=7090.6 ops/s | acq=0 | cont=0 | snaps=0
+
+--- [ROUND 2/7] (LOCKSTAT=0) ---
+   -> light1_raw (Light (CPUS=1) | Compile Baseline (LOCKSTAT=0)): wall=1902.3ms | ticks=18 | thr=4205.3 ops/s | acq=0 | cont=0 | snaps=0
+   -> light4_raw (Light (CPUS=4) | Compile Baseline (LOCKSTAT=0)): wall=1880.0ms | ticks=18 | thr=4255.4 ops/s | acq=0 | cont=0 | snaps=0
+   -> cont4_raw  (Contended (CPUS=4) | Compile Baseline (LOCKSTAT=0)): wall=2301.6ms | ticks=22 | thr=6951.7 ops/s | acq=0 | cont=0 | snaps=0
+
+--- [ROUND 3/7] (LOCKSTAT=0) ---
+   -> light1_raw (Light (CPUS=1) | Compile Baseline (LOCKSTAT=0)): wall=1819.3ms | ticks=18 | thr=4397.3 ops/s | acq=0 | cont=0 | snaps=0
+   -> light4_raw (Light (CPUS=4) | Compile Baseline (LOCKSTAT=0)): wall=1865.9ms | ticks=18 | thr=4287.5 ops/s | acq=0 | cont=0 | snaps=0
+   -> cont4_raw  (Contended (CPUS=4) | Compile Baseline (LOCKSTAT=0)): wall=2271.2ms | ticks=22 | thr=7044.8 ops/s | acq=0 | cont=0 | snaps=0
+
+--- [ROUND 4/7] (LOCKSTAT=0) ---
+   -> light1_raw (Light (CPUS=1) | Compile Baseline (LOCKSTAT=0)): wall=1800.7ms | ticks=17 | thr=4442.7 ops/s | acq=0 | cont=0 | snaps=0
+   -> light4_raw (Light (CPUS=4) | Compile Baseline (LOCKSTAT=0)): wall=1870.4ms | ticks=18 | thr=4277.1 ops/s | acq=0 | cont=0 | snaps=0
+   -> cont4_raw  (Contended (CPUS=4) | Compile Baseline (LOCKSTAT=0)): wall=2397.2ms | ticks=23 | thr=6674.5 ops/s | acq=0 | cont=0 | snaps=0
+
+--- [ROUND 5/7] (LOCKSTAT=0) ---
+   -> light1_raw (Light (CPUS=1) | Compile Baseline (LOCKSTAT=0)): wall=1835.6ms | ticks=18 | thr=4358.2 ops/s | acq=0 | cont=0 | snaps=0
+   -> light4_raw (Light (CPUS=4) | Compile Baseline (LOCKSTAT=0)): wall=1946.1ms | ticks=19 | thr=4110.7 ops/s | acq=0 | cont=0 | snaps=0
+   -> cont4_raw  (Contended (CPUS=4) | Compile Baseline (LOCKSTAT=0)): wall=2280.6ms | ticks=22 | thr=7015.8 ops/s | acq=0 | cont=0 | snaps=0
+
+--- [ROUND 6/7] (LOCKSTAT=0) ---
+   -> light1_raw (Light (CPUS=1) | Compile Baseline (LOCKSTAT=0)): wall=1802.0ms | ticks=17 | thr=4439.5 ops/s | acq=0 | cont=0 | snaps=0
+   -> light4_raw (Light (CPUS=4) | Compile Baseline (LOCKSTAT=0)): wall=1908.3ms | ticks=19 | thr=4192.2 ops/s | acq=0 | cont=0 | snaps=0
+   -> cont4_raw  (Contended (CPUS=4) | Compile Baseline (LOCKSTAT=0)): wall=2252.4ms | ticks=22 | thr=7103.6 ops/s | acq=0 | cont=0 | snaps=0
+
+--- [ROUND 7/7] (LOCKSTAT=0) ---
+   -> light1_raw (Light (CPUS=1) | Compile Baseline (LOCKSTAT=0)): wall=1828.8ms | ticks=18 | thr=4374.5 ops/s | acq=0 | cont=0 | snaps=0
+   -> light4_raw (Light (CPUS=4) | Compile Baseline (LOCKSTAT=0)): wall=1884.7ms | ticks=18 | thr=4244.8 ops/s | acq=0 | cont=0 | snaps=0
+   -> cont4_raw  (Contended (CPUS=4) | Compile Baseline (LOCKSTAT=0)): wall=2204.5ms | ticks=21 | thr=7257.9 ops/s | acq=0 | cont=0 | snaps=0
+[BUILD] Dang don dep (make clean)...
+[BUILD] Dang bien dich xv6 fs.img (LOCKSTAT=1)...
+[WARMUP] Chay 1 luot lam nong QEMU (LOCKSTAT=1)...
+
+--- [ROUND 1/7] (LOCKSTAT=1) ---
+   -> light1_off (Light (CPUS=1) | Runtime Disabled (CTL_DISABLE)): wall=1797.0ms | ticks=17 | thr=4452.0 ops/s | acq=0 | cont=0 | snaps=0
+   -> light1_on  (Light (CPUS=1) | Lockstat Enabled (CTL_ENABLE)): wall=1849.0ms | ticks=18 | thr=4326.7 ops/s | acq=1157113 | cont=0 | snaps=0
+   -> light4_off (Light (CPUS=4) | Runtime Disabled (CTL_DISABLE)): wall=1862.4ms | ticks=18 | thr=4295.6 ops/s | acq=0 | cont=0 | snaps=0
+   -> light4_on  (Light (CPUS=4) | Lockstat Enabled (CTL_ENABLE)): wall=1898.9ms | ticks=18 | thr=4213.0 ops/s | acq=1153532 | cont=49 | snaps=0
+   -> cont4_off  (Contended (CPUS=4) | Runtime Disabled (CTL_DISABLE)): wall=2116.0ms | ticks=21 | thr=7561.6 ops/s | acq=0 | cont=0 | snaps=0
+   -> cont4_on   (Contended (CPUS=4) | Lockstat Enabled (CTL_ENABLE)): wall=2226.2ms | ticks=22 | thr=7187.0 ops/s | acq=2838623 | cont=3624 | snaps=0
+   -> cont4_rdr  (Contended (CPUS=4) | Lockstat + Periodic Reader): wall=2201.1ms | ticks=21 | thr=7269.0 ops/s | acq=2841436 | cont=3671 | snaps=168
+
+--- [ROUND 2/7] (LOCKSTAT=1) ---
+   -> light1_off (Light (CPUS=1) | Runtime Disabled (CTL_DISABLE)): wall=1799.0ms | ticks=17 | thr=4446.9 ops/s | acq=0 | cont=0 | snaps=0
+   -> light1_on  (Light (CPUS=1) | Lockstat Enabled (CTL_ENABLE)): wall=1787.1ms | ticks=17 | thr=4476.5 ops/s | acq=1151137 | cont=0 | snaps=0
+   -> light4_off (Light (CPUS=4) | Runtime Disabled (CTL_DISABLE)): wall=1847.4ms | ticks=18 | thr=4330.4 ops/s | acq=0 | cont=0 | snaps=0
+   -> light4_on  (Light (CPUS=4) | Lockstat Enabled (CTL_ENABLE)): wall=1909.2ms | ticks=19 | thr=4190.2 ops/s | acq=1154671 | cont=25 | snaps=0
+   -> cont4_off  (Contended (CPUS=4) | Runtime Disabled (CTL_DISABLE)): wall=2065.0ms | ticks=20 | thr=7748.2 ops/s | acq=0 | cont=0 | snaps=0
+   -> cont4_on   (Contended (CPUS=4) | Lockstat Enabled (CTL_ENABLE)): wall=2182.9ms | ticks=21 | thr=7329.7 ops/s | acq=2838593 | cont=3743 | snaps=0
+   -> cont4_rdr  (Contended (CPUS=4) | Lockstat + Periodic Reader): wall=2283.5ms | ticks=22 | thr=7006.8 ops/s | acq=2841924 | cont=3602 | snaps=168
+
+--- [ROUND 3/7] (LOCKSTAT=1) ---
+   -> light1_off (Light (CPUS=1) | Runtime Disabled (CTL_DISABLE)): wall=1833.2ms | ticks=18 | thr=4363.9 ops/s | acq=0 | cont=0 | snaps=0
+   -> light1_on  (Light (CPUS=1) | Lockstat Enabled (CTL_ENABLE)): wall=1893.0ms | ticks=18 | thr=4226.0 ops/s | acq=1150165 | cont=0 | snaps=0
+   -> light4_off (Light (CPUS=4) | Runtime Disabled (CTL_DISABLE)): wall=1808.9ms | ticks=18 | thr=4422.5 ops/s | acq=0 | cont=0 | snaps=0
+   -> light4_on  (Light (CPUS=4) | Lockstat Enabled (CTL_ENABLE)): wall=1885.6ms | ticks=18 | thr=4242.6 ops/s | acq=1153861 | cont=68 | snaps=0
+   -> cont4_off  (Contended (CPUS=4) | Runtime Disabled (CTL_DISABLE)): wall=2146.8ms | ticks=21 | thr=7453.0 ops/s | acq=0 | cont=0 | snaps=0
+   -> cont4_on   (Contended (CPUS=4) | Lockstat Enabled (CTL_ENABLE)): wall=2188.1ms | ticks=21 | thr=7312.1 ops/s | acq=2846325 | cont=3732 | snaps=0
+   -> cont4_rdr  (Contended (CPUS=4) | Lockstat + Periodic Reader): wall=2270.7ms | ticks=22 | thr=7046.2 ops/s | acq=2850172 | cont=3843 | snaps=168
+
+--- [ROUND 4/7] (LOCKSTAT=1) ---
+   -> light1_off (Light (CPUS=1) | Runtime Disabled (CTL_DISABLE)): wall=1798.4ms | ticks=17 | thr=4448.5 ops/s | acq=0 | cont=0 | snaps=0
+   -> light1_on  (Light (CPUS=1) | Lockstat Enabled (CTL_ENABLE)): wall=1811.6ms | ticks=18 | thr=4416.0 ops/s | acq=1151028 | cont=0 | snaps=0
+   -> light4_off (Light (CPUS=4) | Runtime Disabled (CTL_DISABLE)): wall=1792.0ms | ticks=17 | thr=4464.3 ops/s | acq=0 | cont=0 | snaps=0
+   -> light4_on  (Light (CPUS=4) | Lockstat Enabled (CTL_ENABLE)): wall=1911.7ms | ticks=19 | thr=4184.7 ops/s | acq=1153440 | cont=19 | snaps=0
+   -> cont4_off  (Contended (CPUS=4) | Runtime Disabled (CTL_DISABLE)): wall=2352.6ms | ticks=23 | thr=6800.9 ops/s | acq=0 | cont=0 | snaps=0
+   -> cont4_on   (Contended (CPUS=4) | Lockstat Enabled (CTL_ENABLE)): wall=2368.3ms | ticks=23 | thr=6755.8 ops/s | acq=2837863 | cont=3829 | snaps=0
+   -> cont4_rdr  (Contended (CPUS=4) | Lockstat + Periodic Reader): wall=2311.8ms | ticks=23 | thr=6921.1 ops/s | acq=2841118 | cont=4137 | snaps=176
+
+--- [ROUND 5/7] (LOCKSTAT=1) ---
+   -> light1_off (Light (CPUS=1) | Runtime Disabled (CTL_DISABLE)): wall=1802.7ms | ticks=17 | thr=4437.8 ops/s | acq=0 | cont=0 | snaps=0
+   -> light1_on  (Light (CPUS=1) | Lockstat Enabled (CTL_ENABLE)): wall=1804.6ms | ticks=17 | thr=4433.1 ops/s | acq=1150834 | cont=0 | snaps=0
+   -> light4_off (Light (CPUS=4) | Runtime Disabled (CTL_DISABLE)): wall=1865.2ms | ticks=18 | thr=4289.1 ops/s | acq=0 | cont=0 | snaps=0
+   -> light4_on  (Light (CPUS=4) | Lockstat Enabled (CTL_ENABLE)): wall=1861.8ms | ticks=18 | thr=4297.0 ops/s | acq=1154235 | cont=44 | snaps=0
+   -> cont4_off  (Contended (CPUS=4) | Runtime Disabled (CTL_DISABLE)): wall=2103.9ms | ticks=20 | thr=7604.8 ops/s | acq=0 | cont=0 | snaps=0
+   -> cont4_on   (Contended (CPUS=4) | Lockstat Enabled (CTL_ENABLE)): wall=2209.4ms | ticks=22 | thr=7241.9 ops/s | acq=2838931 | cont=3747 | snaps=0
+   -> cont4_rdr  (Contended (CPUS=4) | Lockstat + Periodic Reader): wall=2180.5ms | ticks=21 | thr=7337.9 ops/s | acq=2848096 | cont=3793 | snaps=168
+
+--- [ROUND 6/7] (LOCKSTAT=1) ---
+   -> light1_off (Light (CPUS=1) | Runtime Disabled (CTL_DISABLE)): wall=1810.5ms | ticks=18 | thr=4418.6 ops/s | acq=0 | cont=0 | snaps=0
+   -> light1_on  (Light (CPUS=1) | Lockstat Enabled (CTL_ENABLE)): wall=1967.8ms | ticks=19 | thr=4065.4 ops/s | acq=1147654 | cont=0 | snaps=0
+   -> light4_off (Light (CPUS=4) | Runtime Disabled (CTL_DISABLE)): wall=1807.6ms | ticks=18 | thr=4425.7 ops/s | acq=0 | cont=0 | snaps=0
+   -> light4_on  (Light (CPUS=4) | Lockstat Enabled (CTL_ENABLE)): wall=1974.9ms | ticks=19 | thr=4050.8 ops/s | acq=1154172 | cont=15 | snaps=0
+   -> cont4_off  (Contended (CPUS=4) | Runtime Disabled (CTL_DISABLE)): wall=2145.4ms | ticks=21 | thr=7457.7 ops/s | acq=0 | cont=0 | snaps=0
+   -> cont4_on   (Contended (CPUS=4) | Lockstat Enabled (CTL_ENABLE)): wall=2272.7ms | ticks=22 | thr=7040.1 ops/s | acq=2839092 | cont=3759 | snaps=0
+   -> cont4_rdr  (Contended (CPUS=4) | Lockstat + Periodic Reader): wall=2176.9ms | ticks=21 | thr=7349.9 ops/s | acq=2841201 | cont=3646 | snaps=160
+
+--- [ROUND 7/7] (LOCKSTAT=1) ---
+   -> light1_off (Light (CPUS=1) | Runtime Disabled (CTL_DISABLE)): wall=1800.8ms | ticks=17 | thr=4442.6 ops/s | acq=0 | cont=0 | snaps=0
+   -> light1_on  (Light (CPUS=1) | Lockstat Enabled (CTL_ENABLE)): wall=1902.7ms | ticks=18 | thr=4204.7 ops/s | acq=1151258 | cont=0 | snaps=0
+   -> light4_off (Light (CPUS=4) | Runtime Disabled (CTL_DISABLE)): wall=1820.7ms | ticks=18 | thr=4393.9 ops/s | acq=0 | cont=0 | snaps=0
+   -> light4_on  (Light (CPUS=4) | Lockstat Enabled (CTL_ENABLE)): wall=1933.3ms | ticks=19 | thr=4137.9 ops/s | acq=1154004 | cont=33 | snaps=0
+   -> cont4_off  (Contended (CPUS=4) | Runtime Disabled (CTL_DISABLE)): wall=2129.6ms | ticks=21 | thr=7513.1 ops/s | acq=0 | cont=0 | snaps=0
+   -> cont4_on   (Contended (CPUS=4) | Lockstat Enabled (CTL_ENABLE)): wall=2328.9ms | ticks=23 | thr=6870.2 ops/s | acq=2839620 | cont=3855 | snaps=0
+   -> cont4_rdr  (Contended (CPUS=4) | Lockstat + Periodic Reader): wall=2237.9ms | ticks=22 | thr=7149.5 ops/s | acq=2841336 | cont=3876 | snaps=168
+[BUILD] Dang don dep (make clean)...
+[BUILD] Dang bien dich xv6 fs.img (LOCKSTAT=1)...
+
+========================================
+[BENCHMARK SUMMARY]
+
+--- Light (CPUS=1) ---
+  Compile Baseline (LOCKSTAT=0)   : mean= 1832.1ms (med= 1828.8, sd= 34.2, min=1800.7, max=1902.3) | thr= 4368.0 ops/s | vs_raw(mean/med)=0.00% (base)/0.00% (base) | vs_off=-
+  Runtime Disabled (CTL_DISABLE)  : mean= 1805.9ms (med= 1800.8, sd= 12.8, min=1797.0, max=1833.2) | thr= 4430.0 ops/s | vs_raw(mean/med)=-1.43%/-1.53% | vs_off=0.00% (ctl_off)
+  Lockstat Enabled (CTL_ENABLE)   : mean= 1859.4ms (med= 1849.0, sd= 65.0, min=1787.1, max=1967.8) | thr= 4306.9 ops/s | vs_raw(mean/med)=+1.49%/+1.11% | vs_off=+2.96%
+
+--- Light (CPUS=4) ---
+  Compile Baseline (LOCKSTAT=0)   : mean= 1900.5ms (med= 1884.7, sd= 34.7, min=1865.9, max=1948.4) | thr= 4210.5 ops/s | vs_raw(mean/med)=0.00% (base)/0.00% (base) | vs_off=-
+  Runtime Disabled (CTL_DISABLE)  : mean= 1829.2ms (med= 1820.7, sd= 29.0, min=1792.0, max=1865.2) | thr= 4374.5 ops/s | vs_raw(mean/med)=-3.76%/-3.39% | vs_off=0.00% (ctl_off)
+  Lockstat Enabled (CTL_ENABLE)   : mean= 1910.8ms (med= 1909.2, sd= 36.1, min=1861.8, max=1974.9) | thr= 4188.0 ops/s | vs_raw(mean/med)=+0.54%/+1.30% | vs_off=+4.46%
+
+--- Contended (CPUS=4) ---
+  Compile Baseline (LOCKSTAT=0)   : mean= 2280.6ms (med= 2271.2, sd= 59.6, min=2204.5, max=2397.2) | thr= 7019.8 ops/s | vs_raw(mean/med)=0.00% (base)/0.00% (base) | vs_off=-
+  Runtime Disabled (CTL_DISABLE)  : mean= 2151.3ms (med= 2129.6, sd= 93.1, min=2065.0, max=2352.6) | thr= 7448.5 ops/s | vs_raw(mean/med)=-5.67%/-6.23% | vs_off=0.00% (ctl_off)
+  Lockstat Enabled (CTL_ENABLE)   : mean= 2253.8ms (med= 2226.2, sd= 72.1, min=2182.9, max=2368.3) | thr= 7105.3 ops/s | vs_raw(mean/med)=-1.17%/-1.98% | vs_off=+4.76%
+  Lockstat + Periodic Reader      : mean= 2237.5ms (med= 2237.9, sd= 53.2, min=2176.9, max=2311.8) | thr= 7154.3 ops/s | vs_raw(mean/med)=-1.89%/-1.46% | vs_off=+4.00%
+
+[BENCHMARK] Da xuat bao cao Markdown tai: results/week7/overhead_report.md
+========================================

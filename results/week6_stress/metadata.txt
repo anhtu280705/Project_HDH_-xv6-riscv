@@ -1,0 +1,7 @@
+Branch: feature/lockstat
+Base commit: f2ce04b349706dc4010e95588525b7354d14b819
+Backup tag: f2ce04b349706dc4010e95588525b7354d14b819
+Compiler: riscv64-linux-gnu-gcc (Ubuntu 11.4.0-1ubuntu1~22.04) 11.4.0
+QEMU: QEMU emulator version 9.0.2 (Debian 1:9.0.2+ds-4ubuntu5.4~backport22.04.202506131633~ubuntu22.04.1)
+Host: Linux 5.10.16.3-microsoft-standard-WSL2 x86_64
+Date: 2026-11-28T14:06:31+07:00

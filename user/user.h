@@ -27,6 +27,9 @@ int uptime(void);
 int sync(void);
 int bttest(void);
 int panic_test(void);
+struct lockstat;
+int lockstat(struct lockstat *, int);
+int lockstat_ctl(int);
 // ulib.c
 int stat(const char *, struct stat *);
 char *strcpy(char *, const char *);

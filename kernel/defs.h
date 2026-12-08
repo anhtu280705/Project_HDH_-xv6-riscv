@@ -3,12 +3,14 @@ struct buf;
 struct context;
 struct file;
 struct inode;
+struct lockstat;
 struct pipe;
 struct proc;
 struct spinlock;
 struct sleeplock;
 struct stat;
 struct superblock;
+void            printf(char*, ...);
 
 // bio.c
 void            binit(void);
@@ -111,9 +113,19 @@ void            swtch(struct context*, struct context*);
 void            acquire(struct spinlock*);
 int             holding(struct spinlock*);
 void            initlock(struct spinlock*, char*);
+void            unregister_lock(struct spinlock*);
+int             lockstat_read_chunk(int*, struct lockstat*, int);
+void            lockstat_reset(void);
+int             lockstat_cap(void);
+int             lockstat_count(void);
+int             lockstat_dropped(void);
+int             lockstat_set_enabled(int);
+int             lockstat_is_enabled(void);
 void            release(struct spinlock*);
 void            push_off(void);
 void            pop_off(void);
+void            printlockstat(struct spinlock*);
+void            printalllockstat(void);
 
 // sleeplock.c
 void            acquiresleep(struct sleeplock*);

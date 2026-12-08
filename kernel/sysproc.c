@@ -116,3 +116,74 @@ sys_panic_test(void)
   panic("backtrace panic test");
   return 0;
 }
+
+#define LOCKSTAT_CHUNK 8
+
+uint64
+sys_lockstat(void)
+{
+  uint64 addr;
+  int max;
+  argaddr(0, &addr);
+  argint(1, &max);
+
+  if (max < 0)
+    return -1;
+  if (max == 0)
+    return 0;
+  if (addr == 0)
+    return -1;
+
+  struct proc *p = myproc();
+  struct lockstat chunk[LOCKSTAT_CHUNK];
+  int cursor = 0;
+  int total = 0;
+
+  while (total < max) {
+    int want = max - total;
+    if (want > LOCKSTAT_CHUNK)
+      want = LOCKSTAT_CHUNK;
+
+    int got = lockstat_read_chunk(&cursor, chunk, want);
+    if (got == 0)
+      break;
+
+    uint64 bytes = (uint64)got * sizeof(struct lockstat);
+    uint64 dst = addr + (uint64)total * sizeof(struct lockstat);
+    if (dst < addr || dst + bytes < dst)
+      return -1;
+
+    if (copyout(p->pagetable, p->sz, dst, (char *)chunk, bytes) < 0)
+      return -1;
+
+    total += got;
+  }
+  return total;
+}
+
+uint64
+sys_lockstat_ctl(void)
+{
+  int cmd;
+  argint(0, &cmd);
+
+  switch (cmd) {
+  case LOCKSTAT_CTL_RESET:
+    lockstat_reset();
+    return 0;
+  case LOCKSTAT_CTL_CAP:
+    return lockstat_cap();
+  case LOCKSTAT_CTL_COUNT:
+    return lockstat_count();
+  case LOCKSTAT_CTL_DROPPED:
+    return lockstat_dropped();
+  case LOCKSTAT_CTL_ENABLE:
+    return lockstat_set_enabled(1);
+  case LOCKSTAT_CTL_DISABLE:
+    return lockstat_set_enabled(0);
+  case LOCKSTAT_CTL_STATUS:
+    return lockstat_is_enabled();
+  default:
+    return -1;
+  }
+}

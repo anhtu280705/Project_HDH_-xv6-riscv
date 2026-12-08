@@ -8,6 +8,213 @@
 #include "proc.h"
 #include "defs.h"
 
+#ifndef LOCKSTAT_NO_INST
+
+// Lock registry capacity: accommodates 155 static kernel/sleeplocks
+// plus dynamic pipe locks while remaining small enough to test overflow.
+#define MAX_REG_LOCKS 192
+
+struct lock_slot {
+  struct spinlock *lk;
+  uint id;
+};
+
+static struct lock_slot lock_registry[MAX_REG_LOCKS];
+static uint reg_lock = 0;
+static uint next_lock_id = 1;
+static int reg_active_count = 0;
+static int reg_overflow_count = 0;
+static int lockstat_enabled = 1;
+
+// Internal raw lock protecting lock_registry without recursive instrumentation.
+static void
+reg_acquire(void)
+{
+  push_off();
+  while (__sync_lock_test_and_set(&reg_lock, 1) != 0)
+    ;
+  __sync_synchronize();
+}
+
+static void
+reg_release(void)
+{
+  __atomic_store_n(&reg_lock, 0, __ATOMIC_RELEASE);
+  pop_off();
+}
+
+static uint
+alloc_lock_id(void)
+{
+  uint id = next_lock_id++;
+  if (id == 0)
+    id = next_lock_id++;
+  return id;
+}
+
+static void
+read_raw_counters(struct spinlock *lk, uint *acq, uint *cont, uint *fail)
+{
+  uint s1, s2;
+  do {
+    s1 = __atomic_load_n(&lk->stat_seq, __ATOMIC_ACQUIRE);
+    if (s1 & 1)
+      continue;
+    *acq = __atomic_load_n(&lk->acquisitions, __ATOMIC_RELAXED);
+    *cont = __atomic_load_n(&lk->contended_acquisitions, __ATOMIC_RELAXED);
+    *fail = __atomic_load_n(&lk->failed_attempts, __ATOMIC_RELAXED);
+    __atomic_thread_fence(__ATOMIC_ACQUIRE);
+    s2 = __atomic_load_n(&lk->stat_seq, __ATOMIC_RELAXED);
+  } while (s1 != s2 || (s1 & 1));
+}
+
+void
+initlock(struct spinlock *lk, char *name)
+{
+  lk->name = name;
+  lk->locked = 0;
+  lk->cpu = 0;
+
+  reg_acquire();
+  __atomic_store_n(&lk->stat_seq, 0, __ATOMIC_RELAXED);
+  __atomic_store_n(&lk->acquisitions, 0, __ATOMIC_RELAXED);
+  __atomic_store_n(&lk->contended_acquisitions, 0, __ATOMIC_RELAXED);
+  __atomic_store_n(&lk->failed_attempts, 0, __ATOMIC_RELAXED);
+  lk->base_acq = 0;
+  lk->base_cont = 0;
+  lk->base_fail = 0;
+
+  int free_idx = -1;
+  for (int i = 0; i < MAX_REG_LOCKS; i++) {
+    if (lock_registry[i].lk == lk) {
+      if (lock_registry[i].id == 0)
+        lock_registry[i].id = alloc_lock_id();
+      reg_release();
+      return;
+    }
+    if (free_idx < 0 && lock_registry[i].lk == 0)
+      free_idx = i;
+  }
+
+  if (free_idx >= 0) {
+    lock_registry[free_idx].lk = lk;
+    lock_registry[free_idx].id = alloc_lock_id();
+    reg_active_count++;
+  } else {
+    reg_overflow_count++;
+  }
+  reg_release();
+}
+
+void
+unregister_lock(struct spinlock *lk)
+{
+  reg_acquire();
+  for (int i = 0; i < MAX_REG_LOCKS; i++) {
+    if (lock_registry[i].lk == lk) {
+      lock_registry[i].lk = 0;
+      lock_registry[i].id = 0;
+      if (reg_active_count > 0)
+        reg_active_count--;
+      break;
+    }
+  }
+  reg_release();
+}
+
+int
+lockstat_read_chunk(int *cursor, struct lockstat *out, int want)
+{
+  int got = 0;
+
+  if (want <= 0 || *cursor < 0)
+    return 0;
+
+  reg_acquire();
+  int i;
+  for (i = *cursor; i < MAX_REG_LOCKS && got < want; i++) {
+    struct spinlock *lk = lock_registry[i].lk;
+    if (lk == 0)
+      continue;
+
+    uint acq, cont, fail;
+    read_raw_counters(lk, &acq, &cont, &fail);
+
+    uint da = acq - lk->base_acq;
+    if (da > 0) {
+      uint dc = cont - lk->base_cont;
+      uint df = fail - lk->base_fail;
+      out[got].id = lock_registry[i].id;
+      safestrcpy(out[got].name, lk->name ? lk->name : "unnamed",
+                 sizeof(out[got].name));
+      out[got].acquisitions = da;
+      out[got].contended_acquisitions = dc;
+      out[got].failed_attempts = df;
+      got++;
+    }
+  }
+  *cursor = i;
+  reg_release();
+
+  return got;
+}
+
+void
+lockstat_reset(void)
+{
+  reg_acquire();
+  for (int i = 0; i < MAX_REG_LOCKS; i++) {
+    struct spinlock *lk = lock_registry[i].lk;
+    if (lk == 0)
+      continue;
+    uint acq, cont, fail;
+    read_raw_counters(lk, &acq, &cont, &fail);
+    lk->base_acq = acq;
+    lk->base_cont = cont;
+    lk->base_fail = fail;
+  }
+  reg_release();
+}
+
+int
+lockstat_cap(void)
+{
+  return MAX_REG_LOCKS;
+}
+
+int
+lockstat_count(void)
+{
+  reg_acquire();
+  int c = reg_active_count;
+  reg_release();
+  return c;
+}
+
+int
+lockstat_dropped(void)
+{
+  reg_acquire();
+  int d = reg_overflow_count;
+  reg_release();
+  return d;
+}
+
+int
+lockstat_set_enabled(int enabled)
+{
+  __atomic_store_n(&lockstat_enabled, enabled ? 1 : 0, __ATOMIC_SEQ_CST);
+  return 0;
+}
+
+int
+lockstat_is_enabled(void)
+{
+  return __atomic_load_n(&lockstat_enabled, __ATOMIC_ACQUIRE);
+}
+
+#else
+
 void
 initlock(struct spinlock *lk, char *name)
 {
@@ -15,6 +222,58 @@ initlock(struct spinlock *lk, char *name)
   lk->locked = 0;
   lk->cpu = 0;
 }
+
+void
+unregister_lock(struct spinlock *lk)
+{
+  (void)lk;
+}
+
+int
+lockstat_read_chunk(int *cursor, struct lockstat *out, int want)
+{
+  (void)cursor;
+  (void)out;
+  (void)want;
+  return 0;
+}
+
+void
+lockstat_reset(void)
+{
+}
+
+int
+lockstat_cap(void)
+{
+  return 0;
+}
+
+int
+lockstat_count(void)
+{
+  return 0;
+}
+
+int
+lockstat_dropped(void)
+{
+  return 0;
+}
+
+int
+lockstat_set_enabled(int enabled)
+{
+  return enabled ? -1 : 0;
+}
+
+int
+lockstat_is_enabled(void)
+{
+  return 0;
+}
+
+#endif
 
 // Acquire the lock.
 // Loops (spins) until the lock is acquired.
@@ -25,19 +284,42 @@ acquire(struct spinlock *lk)
   if (holding(lk))
     panic("acquire");
 
-  // On RISC-V, __atomic_exchange_n turns into an atomic swap:
-  //   a5 = 1
-  //   s1 = &lk->locked
-  //   amoswap.w.aq a5, a5, (s1)
-  //
-  // Passing __ATOMIC_ACQUIRE to __atomic_exchange_n tells
-  // the C compiler and the processor to not move loads or stores
-  // past this point, to ensure that the critical section's memory
-  // references happen strictly after the lock is acquired.
-  while (__atomic_exchange_n(&lk->locked, 1, __ATOMIC_ACQUIRE) != 0)
+#ifdef LOCKSTAT_NO_INST
+  while (__sync_lock_test_and_set(&lk->locked, 1) != 0)
     ;
+  __sync_synchronize();
+#else
+  int track = __atomic_load_n(&lockstat_enabled, __ATOMIC_RELAXED);
+  int contended = 0;
+  uint spins = 0;
 
-  // Record info about lock acquisition for holding() and debugging.
+  // Spin locally without touching shared counters until ownership is acquired.
+  while (__sync_lock_test_and_set(&lk->locked, 1) != 0) {
+    if (track) {
+      spins++;
+      contended = 1;
+    }
+  }
+
+  // Tell the C compiler and the processor to not move loads or stores...
+  __sync_synchronize();
+
+  if (track) {
+    // Only the lock holder writes stat_seq and raw counters; fence orders
+    // odd seq publication before counter stores for concurrent snapshot readers.
+    uint seq = __atomic_load_n(&lk->stat_seq, __ATOMIC_RELAXED);
+    __atomic_store_n(&lk->stat_seq, seq + 1, __ATOMIC_SEQ_CST);
+    __atomic_store_n(&lk->acquisitions, lk->acquisitions + 1, __ATOMIC_RELAXED);
+    if (contended) {
+      __atomic_store_n(&lk->contended_acquisitions,
+                       lk->contended_acquisitions + 1, __ATOMIC_RELAXED);
+      __atomic_store_n(&lk->failed_attempts, lk->failed_attempts + spins,
+                       __ATOMIC_RELAXED);
+    }
+    __atomic_store_n(&lk->stat_seq, seq + 2, __ATOMIC_RELEASE);
+  }
+#endif
+
   lk->cpu = mycpu();
 }
 
@@ -113,4 +395,40 @@ pop_off(void)
   c->noff -= 1;
   if (c->noff == 0 && c->intena)
     intr_on();
+}
+
+void
+printlockstat(struct spinlock *lk)
+{
+#ifdef LOCKSTAT_NO_INST
+  printk("lock %s: instrumentation disabled\n", lk->name);
+#else
+  uint acq, cont, fail;
+  read_raw_counters(lk, &acq, &cont, &fail);
+  printk("lock %s: acquires=%d contended=%d failed=%d\n", lk->name, acq, cont,
+         fail);
+#endif
+}
+
+extern struct spinlock wait_lock;
+extern struct spinlock pid_lock;
+extern struct {
+  struct spinlock lock;
+} kmem;
+extern struct proc proc[];
+
+void
+printalllockstat(void)
+{
+  printlockstat(&wait_lock);
+  printlockstat(&pid_lock);
+  printlockstat(&kmem.lock);
+  for (int i = 0; i < NPROC; i++) {
+#ifdef LOCKSTAT_NO_INST
+    (void)i;
+#else
+    if (proc[i].lock.acquisitions > 0)
+      printlockstat(&proc[i].lock);
+#endif
+  }
 }

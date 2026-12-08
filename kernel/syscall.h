@@ -24,4 +24,5 @@
 #define SYS_bttest       23
 #define SYS_panic_test   24
 #define SYS_lockstat_ctl 25
+#define SYS_kprof        26
 #define SYS_lockstat     27

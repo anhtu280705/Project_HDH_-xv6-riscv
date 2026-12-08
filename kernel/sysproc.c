@@ -187,3 +187,16 @@ sys_lockstat_ctl(void)
     return -1;
   }
 }
+
+uint64
+sys_kprof(void)
+{
+  int cmd, cap;
+  uint64 buf;
+
+  argint(0, &cmd);
+  argaddr(1, &buf);
+  argint(2, &cap);
+
+  return kprof_control(cmd, buf, cap);
+}

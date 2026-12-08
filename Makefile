@@ -13,6 +13,7 @@ OBJS = \
   $K/main.o \
   $K/backtrace.o \
   $K/ksym.o \
+  $K/kprof.o \
   $K/vm.o \
   $K/proc.o \
   $K/swtch.o \
@@ -67,6 +68,10 @@ DETFLAGS = -ffile-prefix-map=$(CURDIR)=.
 
 CFLAGS = -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2
 CFLAGS += $(DETFLAGS)
+KPROF_TEST ?= 1
+ifeq ($(KPROF_TEST),1)
+CFLAGS += -DKPROF_TEST_HOOKS
+endif
 CFLAGS += -march=rv64gc
 CFLAGS += -std=gnu99
 CFLAGS += -MD
@@ -111,9 +116,10 @@ $K/ksymtab.S: $K/kernel.base tools/gen_ksym.py
 $K/ksymtab.o: $K/ksymtab.S
 	$(CC) -march=rv64gc -g $(DETFLAGS) -c -o $@ $<
 
-# Final link: use the real symbol table, not the stub.
-$K/kernel: $(OBJS) $K/ksymtab.o $K/kernel.ld tools/verify_ksym.py
+# Final link: use the real symbol table, not the stub, and verify both ELF integrity and zero drift.
+$K/kernel: $(OBJS) $K/ksymtab.o $K/kernel.ld tools/verify_ksym.py tools/gen_ksym.py
 	$(LD) $(LDFLAGS) -T $K/kernel.ld -o $@ $(OBJS) $K/ksymtab.o
+	python3 tools/gen_ksym.py $K/kernel.base --verify $K/kernel
 	python3 tools/verify_ksym.py $K/kernel
 	$(OBJDUMP) -S $K/kernel > $K/kernel.asm
 	$(OBJDUMP) -t $K/kernel | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > $K/kernel.sym
@@ -182,6 +188,9 @@ UPROGS=\
 	$U/_panic_test\
 	$U/_locktest\
 	$U/_lockstat\
+	$U/_kprof\
+	$U/_kproftest\
+	$U/_kbench\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)

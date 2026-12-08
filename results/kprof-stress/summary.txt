@@ -1,0 +1,25 @@
+=== WEEK 6 KPROF STRESS SUMMARY (10x CPUS=1 + 10x CPUS=4) ===
+Log File                            CPUS    Status    Passed   Elapsed
+------------------------------------------------------------------------
+20261128-143244-cpus1-run01.log        1      DONE     15/15     24.5s
+20261128-143244-cpus1-run02.log        1      DONE     15/15     23.7s
+20261128-143244-cpus1-run03.log        1      DONE     15/15     23.5s
+20261128-143244-cpus1-run04.log        1      DONE     15/15     23.6s
+20261128-143244-cpus1-run05.log        1      DONE     15/15     23.1s
+20261128-143244-cpus1-run06.log        1      DONE     15/15     23.3s
+20261128-143244-cpus1-run07.log        1      DONE     15/15     23.5s
+20261128-143244-cpus1-run08.log        1      DONE     15/15     23.3s
+20261128-143244-cpus1-run09.log        1      DONE     15/15     24.0s
+20261128-143244-cpus1-run10.log        1      DONE     15/15     23.7s
+20261128-143641-cpus4-run01.log        4      DONE     15/15     24.1s
+20261128-143641-cpus4-run02.log        4      DONE     15/15     24.4s
+20261128-143641-cpus4-run03.log        4      DONE     15/15     24.5s
+20261128-143641-cpus4-run04.log        4      DONE     15/15     24.3s
+20261128-143641-cpus4-run05.log        4      DONE     15/15     23.8s
+20261128-143641-cpus4-run06.log        4      DONE     15/15     24.0s
+20261128-143641-cpus4-run07.log        4      DONE     15/15     24.2s
+20261128-143641-cpus4-run08.log        4      DONE     15/15     23.3s
+20261128-143641-cpus4-run09.log        4      DONE     15/15     24.0s
+20261128-143641-cpus4-run10.log        4      DONE     15/15     23.6s
+------------------------------------------------------------------------
+Total Runs: 20/20 | Total Test Cases Passed: 300/300

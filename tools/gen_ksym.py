@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 
 import argparse
@@ -140,16 +139,29 @@ def main():
 
     parser.add_argument("elf", help="Input ELF file")
     parser.add_argument("-o", "--output", help="Output assembly file")
+    parser.add_argument(
+        "--verify",
+        help="Verify that the given final ELF has identical function symbols",
+    )
 
     args = parser.parse_args()
 
     try:
         symbols = read_elf_symbols(args.elf)
 
+        if args.verify:
+            final_symbols = read_elf_symbols(args.verify)
+            if symbols != final_symbols:
+                print(
+                    f"Error: symbol table mismatch between {args.elf} and {args.verify}",
+                    file=sys.stderr,
+                )
+                return 1
+
         if args.output:
             emit_assembly(symbols, args.output)
             print(f"Generated {len(symbols)} symbols in {args.output}")
-        else:
+        elif not args.verify:
             print(f"Found {len(symbols)} function symbols")
 
             for address, size, name in symbols:

@@ -1,66 +1,133 @@
-# Project 26103 — Kernel Debugging and Observability Toolkit on xv6-riscv
+# Project 26103 — Kernel Debugging & Observability Toolkit on `xv6-riscv`
 
-**Operating Systems Course (Kỳ 20261) — Đề tài 3 (`26103` — ★★)**  
-Repository chính thức chứa mã nguồn hợp nhất cả 3 module trên hệ điều hành `xv6-riscv`.
+Bộ công cụ quan sát và chẩn đoán nhân hệ điều hành `xv6-riscv` trên kiến trúc RISC-V 64-bit đa nhân (`RV64GC`), thực hiện cho môn Hệ điều hành (**Kỳ 20261 — Đề tài 3 / `26103` — ★★**).
 
-## 1. Thành viên nhóm & Phân công
+Dự án bổ sung ba hệ thống con cốt lõi vào nhân xv6 mà vẫn giữ nguyên hành vi và khả năng vượt qua đầy đủ bộ kiểm thử hồi quy gốc:
 
-| Thành viên | MSSV | GitHub | Module chính | Syscalls |
-|---|---|---|---|---|
-| **Nguyễn Anh Tú** (Nhóm trưởng) | `20233691` | `@anhtu280705` | Timer-driven Sampling Profiler (`kprof`) | `SYS_kprof (26)` |
-| **Trần Thái Sơn** | `20233625` | `@tranthaison543-cmyk` | Frame-pointer Backtrace & Embedded Symbol Table | `SYS_bttest (23)`, `SYS_panic_test (24)` |
-| **Nguyễn Tuấn Việt** | `20233713` | `@viet241129` | Per-lock Spinlock Statistics (`lockstat`) & Test Runner / CI | `SYS_lockstat_ctl (25)`, `SYS_lockstat (27)` |
+1. **Frame-pointer Backtrace & Embedded Symbol Table (`bttest`, `panic_test`)**: Duyệt ngăn xếp bằng thanh ghi `s0`, nhúng bảng symbol `.ksym` qua quy trình link 2 lượt (0 drift), in tên hàm ngay khi `panic()` và đối chiếu khớp `addr2line`.
+2. **Timer-driven Sampling Profiler (`kprof`)**: Lấy mẫu PC trong ngắt timer bằng vùng đệm per-CPU lock-free ($O(1)$), hỗ trợ dừng tĩnh (quiescent stop), phân tách kernel/user PC và giải mã tên hàm kernel.
+3. **Spinlock Acquisition & Contention Statistics (`lockstat`)**: Theo dõi `acquisitions`, `contended_acquisitions` và `failed_attempts` trên từng spinlock với seqlock lock-free cho luồng đọc và cơ chế reset baseline-delta.
 
 ---
 
-## 2. Yêu cầu môi trường & Biên dịch nhanh
+## Kiến trúc tổng thể (Architecture Overview)
 
-Trên Ubuntu/Debian (đã cài `gcc-riscv64-linux-gnu`, `binutils-riscv64-linux-gnu`, `qemu-system-riscv64`, `python3`):
+```text
++-----------------------------------------------------------------------------+
+|                                 USER SPACE                                  |
+|  bttest / panic_test        kprof (top | fn | dump)      lockstat (info |   |
+|  (Kiểm thử backtrace)       (Thống kê hot spot PC)       delta | reset)     |
++-----------+---------------------------+--------------------------+----------+
+            | SYS_bttest (23)           | SYS_kprof (26)           | SYS_lockstat_ctl (25)
+            | SYS_panic_test (24)       |                          | SYS_lockstat (27)
++-----------v---------------------------v--------------------------v----------+
+|                            SYSCALL DISPATCHER                               |
+|                        kernel/syscall.c & sysproc.c                         |
++-----------+---------------------------+--------------------------+----------+
+            |                           |                          |
++-----------v----------+    +-----------v----------+    +----------v----------+
+| Backtrace & .ksym    |    | Sampling Profiler    |    | Spinlock Metrics    |
+| - kernel/backtrace.c |    | - kernel/trap.c      |    | - kernel/spinlock.c |
+| - kernel/ksym.c      |    |   (usertrap /        |    | - spin cục bộ khi   |
+| - kernel/printk.c    |<---|    kerneltrap timer) |    |   chờ, seqlock      |
+|   (panic hook)       |sym | - kernel/kprof.c     |    |   stat_seq,         |
+| - .ksym cuối ELF     |    |   (per-CPU kcpu[])   |    |   registry[192]     |
++----------------------+    +----------------------+    +---------------------+
+```
+
+### Bảng System Call mở rộng ([kernel/syscall.h](kernel/syscall.h))
+
+| Số hiệu | Tên Syscall | Module | Chức năng chính |
+|---:|---|---|---|
+| `23` | `SYS_bttest` | Backtrace | Chạy chuỗi gọi `backtrace_level1 -> backtrace_level2`, kiểm tra validation & `ksym_lookup` |
+| `24` | `SYS_panic_test` | Backtrace | Kích hoạt `panic()` có chủ đích để kiểm chứng in symbolized kernel backtrace |
+| `25` | `SYS_lockstat_ctl` | Lockstat | Điều khiển `reset`, `enable`, `disable`, truy vấn `cap`/`count`/`dropped`/`status` |
+| `26` | `SYS_kprof` | Profiler | Điều khiển `start`, `stop`, `reset`, `status`, `read`, tra symbol kernel `sym` và test hooks |
+| `27` | `SYS_lockstat` | Lockstat | Đọc snapshot thống kê spinlock theo từng chunk 8 bản ghi ra user space |
+
+---
+
+## Cấu trúc thư mục (Repository Layout)
+
+```text
+.
+├── .github/workflows/       # CI GitHub Actions (build, fmt, usertests, lockstat_ci)
+├── docs/                    # Tài liệu thiết kế, handoff, kế hoạch và hướng dẫn thuyết trình
+├── kernel/                  # Mã nguồn nhân xv6 + backtrace.c, ksym.c, kprof.c, spinlock.c
+├── logs/                    # Raw logs kiểm chứng backtrace và symbol verifier
+├── mkfs/                    # Công cụ tạo ảnh đĩa fs.img của xv6
+├── progress/                # Nhật ký tiến độ hàng tuần
+├── results/                 # Dữ liệu thực nghiệm: stress 20 lượt, benchmark overhead, integration-main
+├── scripts/                 # Script Python tự động chạy test & đo benchmark kprof
+├── tools/                   # Quy trình 2-pass symbol table (gen_ksym.py, verify_ksym.py)
+├── user/                    # Công cụ & test user space (bttest, panic_test, kprof, kproftest, kbench, lockstat, locktest)
+├── AGENTS.md                # Quy ước kỹ thuật và invariants bắt buộc của dự án
+├── Makefile                 # Quy trình biên dịch 2-pass link, test-ksym, qemu và fmt
+├── test_runner.py           # Host test runner tự động cho lockstat & tích hợp IN01
+└── test_runner.sh           # Wrapper chạy nhanh test_runner.py bằng 1 lệnh
+```
+
+---
+
+## Cài đặt & Biên dịch nhanh (Quick Start)
+
+### Yêu cầu môi trường
+Trên Ubuntu / Debian:
+- RISC-V toolchain: `gcc-riscv64-linux-gnu`, `binutils-riscv64-linux-gnu` (hoặc `riscv64-unknown-elf-gcc`)
+- Trình giả lập: `qemu-system-riscv64` (>= 7.2)
+- Công cụ hỗ trợ: `python3`, `clang-format`, `bc`, `make`
+
+### Biên dịch và khởi động QEMU
 
 ```bash
-# Clean build toàn bộ kernel, embedded .ksym symbol table (tự động kiểm tra 0 drift + ELF integrity) và fs.img
+# 1. Clean build kernel (2-pass link + kiểm tra 0 drift cho .ksym) và ảnh đĩa fs.img
 make clean
 make -j4 kernel/kernel fs.img
 
-# Khởi động xv6 trên QEMU (mặc định CPUS=3, có thể đổi sang CPUS=1 hoặc CPUS=4)
+# 2. Khởi động xv6 trên QEMU với 4 CPU (thoát bằng Ctrl-A rồi X)
 make CPUS=4 qemu
 ```
 
-*(Thoát QEMU bằng tổ hợp phím `Ctrl-A` rồi nhấn `X`.)*
+Các cờ cấu hình build tùy chọn:
+- `LOCKSTAT=0`: Biên dịch tắt toàn bộ instrumentation spinlock (`-DLOCKSTAT_NO_INST`) để đo baseline chuẩn.
+- `KPROF_TEST=0`: Loại bỏ test hooks nội bộ (`KPROF_CMD_TEST_SPIN`, `KPROF_CMD_TEST_SETCAP`) khỏi kernel.
 
 ---
 
-## 3. Hướng dẫn chạy & Demo 3 công cụ trong xv6 shell
+## Hướng dẫn sử dụng & Demo trong xv6 shell
 
-### A. Stack Backtrace & Embedded Symbol Table (Sơn)
-- `bttest`: kiểm thử call-chain backtrace (`backtrace_level2 -> backtrace_level1 -> sys_bttest -> syscall -> usertrap`), `backtrace_validation_test` và `ksym_test`.
-- `panic_test`: kích hoạt `panic()` có chủ đích để kiểm chứng in symbolized kernel backtrace khi crash.
-- Đối chiếu địa chỉ bằng toolchain trên host:
-  ```bash
-  riscv64-linux-gnu-addr2line -e kernel/kernel -f -i <hex_address>
-  ```
-
-### B. Timer-Driven Sampling Profiler (`kprof` — Tú)
+### 1. Stack Backtrace & Symbol Table
 ```sh
-$ kprof start
-$ kbench cpu 500
-$ kprof stop
-$ kprof fn
-$ kprof top
-$ kprof dump
-$ kprof reset
+$ bttest        # Kiểm thử call-chain backtrace, validation và ksym_lookup
+$ panic_test    # Kích hoạt panic() để kiểm chứng in symbolized kernel backtrace (halt QEMU)
+```
+Đối chiếu địa chỉ với ELF cuối cùng từ host:
+```bash
+riscv64-linux-gnu-addr2line -e kernel/kernel -f -i <hex_address>
 ```
 
-### C. Spinlock Acquisition & Contention Statistics (`lockstat` — Việt)
+### 2. Timer-Driven Sampling Profiler (`kprof`)
 ```sh
-$ lockstat reset
+$ kprof start       # Bắt đầu thu mẫu trên tất cả CPU
+$ kbench cpu 500    # Chạy workload mẫu
+$ kprof stop        # Dừng tĩnh (đợi mọi CPU thoát kprof_sample)
+$ kprof fn          # Thống kê hot spot gộp theo tên hàm kernel
+$ kprof top 10      # Thống kê theo (mode, pid, pc)
+$ kprof dump 20     # In danh sách mẫu thô kèm tên hàm
+$ kprof reset       # Xóa dữ liệu (chỉ hợp lệ khi profiler đã stop)
+```
+*(Ghi chú: Mẫu thu ở user mode luôn gắn `pid` và giữ nhãn `<user>`, tuyệt đối không giải mã nhầm bằng bảng symbol của kernel.)*
+
+### 3. Spinlock Statistics (`lockstat`)
+```sh
+$ lockstat reset              # Đặt lại mốc baseline-delta về 0
 $ locktest contention --cpus=4
-$ lockstat
-$ lockstat --sort=acquires
-$ lockstat info
-$ lockstat delta 1
+$ lockstat                    # Sắp xếp mặc định theo mức độ tranh chấp (contended, failed_spins)
+$ lockstat --sort=acquires    # Sắp xếp theo số lần giữ lock thành công
+$ lockstat info               # Xem số lock đang đăng ký, capacity (192) và overflow
+$ lockstat delta 1            # Đo chênh lệch tranh chấp trong khoảng 1 giây
 ```
-Hoặc demo lock contention khi chạy bộ kiểm thử chuẩn của xv6:
+Demo lock contention trên bộ kiểm thử chuẩn của xv6:
 ```sh
 $ lockstat reset
 $ usertests -q
@@ -69,37 +136,38 @@ $ lockstat
 
 ---
 
-## 4. Bộ kiểm thử tự động trên nhánh `main`
+## Kiểm thử tự động & Đánh giá Overhead
 
-```bash
-# 1. Xác minh định dạng code và bảng symbol .ksym (12 checks biến dị ELF)
-make fmt && git diff --exit-code
-make test-ksym
+| Hạng mục kiểm thử | Lệnh chạy | Kết quả xác minh |
+|---|---|---|
+| Code style & ELF `.ksym` | `make fmt && git diff --exit-code && make test-ksym` | `211 symbols` (0 drift), **12/12 checks PASS** |
+| Sampling Profiler suite | `python3 scripts/run_kprof_tests.py --cpus 4 --repeat 1` | **15/15 PASS** (`CPUS=1` & `CPUS=4`); Stress 20 lượt: **300/300 PASS** |
+| Lockstat & Tích hợp `IN01` | `CPUS=4 ./test_runner.sh` | **17/17 PASS** (`CPUS=1` & `CPUS=4`), gồm `LS01`–`LS08`, CLI, Expected-Panic & `IN01` |
+| Hồi quy xv6 gốc | `usertests -q` / `./test-xv6.py crash` | `ALL TESTS PASSED`, crash recovery OK |
 
-# 2. Kiểm thử Sampling Profiler (15/15 PASS trên cả CPUS=1 và CPUS=4)
-python3 scripts/run_kprof_tests.py --cpus 1 --repeat 1 --logdir results/integration-main
-python3 scripts/run_kprof_tests.py --cpus 4 --repeat 1 --logdir results/integration-main
-
-# 3. Kiểm thử Lockstat (LS01-LS08, CLI, Expected-Panic) & Tích hợp 3 công cụ (IN01)
-CPUS=4 ./test_runner.sh
-CPUS=1 ./test_runner.sh
-
-# 4. Kiểm thử hồi quy xv6 gốc (crash recovery + full usertests)
-./test-xv6.py crash
-# Hoặc chạy `usertests -q` bên trong `make CPUS=3 qemu`
-```
+Tóm tắt kết quả đo **Overhead** (chi tiết phương pháp và raw data xem trong báo cáo bên dưới):
+- **`kprof`** ([summary.csv](results/kprof-bench/summary.csv)): Sai lệch trung bình trên `cpu 500` và `sys 50` nằm trong khoảng `-5.9%` đến `+2.1%` (trong biên độ 1 tick = `100 ms`).
+- **`lockstat`** ([overhead_report.md](results/week7/overhead_report.md)): Trên tải nhẹ 7 lượt/điểm, overhead trung bình là **+1.49%** (`CPUS=1`) và **+0.54%** (`CPUS=4`) so với bản compile tắt hoàn toàn (`LOCKSTAT=0`); đọc snapshot định kỳ không gây nghẽn đáng kể cho worker.
 
 ---
 
-## 5. Tài liệu liên quan
+## Tài liệu tham khảo nội bộ
 
-- Quy tắc & invariants dự án: `AGENTS.md`
-- Tài liệu kỹ thuật Sampling Profiler: `docs/kprof.md`
-- Báo cáo kỹ thuật Backtrace Tuần 7: `docs/backtrace-week7.md`
-- Báo cáo Benchmark Overhead Lockstat Tuần 7: `results/week7/overhead_report.md`
-- Dữ liệu Benchmark Overhead kprof Tuần 7: `results/kprof-bench/summary.csv`, `results/kprof-bench/raw.csv`
-- Raw logs kiểm chứng hợp nhất trên `main`: `results/integration-main/`
+- Hướng dẫn tổng hợp kiến thức, kịch bản demo & Q&A bảo vệ: [docs/presentation_guide.md](docs/presentation_guide.md)
+- Tài liệu bàn giao trạng thái final: [docs/handoff.md](docs/handoff.md)
+- Đặc tả kỹ thuật Sampling Profiler: [docs/kprof.md](docs/kprof.md)
+- Báo cáo kỹ thuật Backtrace & Symbol Verifier: [docs/backtrace-week7.md](docs/backtrace-week7.md)
+- Kế hoạch & phân công ban đầu: [docs/project-plan.md](docs/project-plan.md)
+- Quy ước kỹ thuật & kernel invariants: [AGENTS.md](AGENTS.md)
 
 ---
 
-*(Mã nguồn nền tảng dựa trên MIT `xv6-riscv`; giấy phép gốc xem tại `LICENSE` và `README`.)*
+## Thành viên nhóm & Phân công
+
+| Thành viên | MSSV | GitHub | Module phụ trách |
+|---|---|---|---|
+| **Nguyễn Anh Tú** *(Nhóm trưởng)* | `20233691` | [@anhtu280705](https://github.com/anhtu280705) | Timer-driven Sampling Profiler (`kprof`), benchmark overhead, tích hợp symbol kernel |
+| **Trần Thái Sơn** | `20233625` | [@tranthaison543-cmyk](https://github.com/tranthaison543-cmyk) | Frame-pointer Backtrace, 2-pass Embedded Symbol Table (`.ksym`), `panic()` hook |
+| **Nguyễn Tuấn Việt** | `20233713` | [@viet241129](https://github.com/viet241129) | Per-lock Spinlock Statistics (`lockstat`), host test runner & GitHub Actions CI |
+
+*(Mã nguồn nền tảng dựa trên MIT `xv6-riscv`; giấy phép gốc xem tại [LICENSE](LICENSE) và [README](README).)*

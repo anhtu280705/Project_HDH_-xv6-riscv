@@ -32,26 +32,26 @@ jobs:
 
     - name: Run Lockstat Automated Test Suite (LS01-LS08, CPUS=4 & CPUS=1)
       run: |
-        chmod +x test_runner.sh
+        chmod +x scripts/test_runner.sh
         mkdir -p results/ci
         echo "=== [CI] RUNNING LOCKSTAT TEST SUITE (CPUS=4) ==="
-        CPUS=4 LOG_FILE=results/ci/suite_cpus4.log ./test_runner.sh
+        CPUS=4 LOG_FILE=results/ci/suite_cpus4.log ./scripts/test_runner.sh
         echo "=== [CI] RUNNING LOCKSTAT TEST SUITE (CPUS=1) ==="
-        CPUS=1 LOG_FILE=results/ci/suite_cpus1.log ./test_runner.sh
+        CPUS=1 LOG_FILE=results/ci/suite_cpus1.log ./scripts/test_runner.sh
 
     - name: Run Lockstat Long-Stress Smoke (CPUS=4 & CPUS=1)
       run: |
         echo "=== [CI] RUNNING LONG-STRESS SMOKE (CPUS=4, 3x2 cycles) ==="
-        ./test_runner.sh --cpus 4 --long-stress --stress-iters 3 --long-cycles 2 --log results/ci/long_stress_cpus4.log
+        ./scripts/test_runner.sh --cpus 4 --long-stress --stress-iters 3 --long-cycles 2 --log results/ci/long_stress_cpus4.log
         echo "=== [CI] RUNNING LONG-STRESS SMOKE (CPUS=1, 3x2 cycles) ==="
-        ./test_runner.sh --cpus 1 --long-stress --stress-iters 3 --long-cycles 2 --log results/ci/long_stress_cpus1.log
+        ./scripts/test_runner.sh --cpus 1 --long-stress --stress-iters 3 --long-cycles 2 --log results/ci/long_stress_cpus1.log
 
     - name: Run Lockstat Overhead Smoke Benchmark & Automated Demo
       run: |
         echo "=== [CI] RUNNING OVERHEAD SMOKE BENCHMARK ==="
-        ./test_runner.sh --bench --bench-runs 3 --bench-light-iters 3000 --bench-cont-iters 1500 --bench-report results/ci/overhead_smoke.md --log results/ci/overhead_smoke.log
+        ./scripts/test_runner.sh --bench --bench-runs 3 --bench-light-iters 3000 --bench-cont-iters 1500 --bench-report results/ci/overhead_smoke.md --log results/ci/overhead_smoke.log
         echo "=== [CI] RUNNING AUTOMATED DEMO (CPUS=4) ==="
-        ./test_runner.sh --cpus 4 --demo --log results/ci/demo_output.log
+        ./scripts/test_runner.sh --cpus 4 --demo --log results/ci/demo_output.log
         cat results/ci/suite_cpus4.log results/ci/suite_cpus1.log results/ci/long_stress_cpus4.log results/ci/long_stress_cpus1.log results/ci/demo_output.log > results/ci/ci_summary.log
 
     - name: Upload Test Results Artifact (Week 7)

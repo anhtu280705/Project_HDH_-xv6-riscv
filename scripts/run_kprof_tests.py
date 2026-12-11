@@ -6,7 +6,7 @@
   scripts/run_kprof_tests.py --cmd "kprof status"
 
 Exit status is 0 only if every run printed the done marker with no FAIL and
-no panic. Raw logs go to results/kprof/ (one file per run, never overwritten
+no panic. Raw logs go to results/kprof/runs/ (one file per run, never overwritten
 by a later passing run). Assumes kernel/kernel and fs.img are already built.
 """
 import argparse, os, re, signal, subprocess, sys, time
@@ -17,7 +17,7 @@ ap.add_argument("--repeat", type=int, default=1)
 ap.add_argument("--cmd", default="kproftest")
 ap.add_argument("--done", default="kproftest: DONE", help="end-of-output marker")
 ap.add_argument("--timeout", type=int, default=240)
-ap.add_argument("--logdir", default="results/kprof")
+ap.add_argument("--logdir", default="results/kprof/runs")
 args = ap.parse_args()
 
 os.makedirs(args.logdir, exist_ok=True)

@@ -127,8 +127,8 @@ def cmd_week5():
     print("========================================================================")
     ensure_built()
 
-    os.makedirs(os.path.join(REPO_ROOT, "results", "kprof"), exist_ok=True)
-    log_path = os.path.join(REPO_ROOT, "results", "kprof", "week5-checkpoint.log")
+    os.makedirs(os.path.join(REPO_ROOT, "results", "kprof", "runs"), exist_ok=True)
+    log_path = os.path.join(REPO_ROOT, "results", "kprof", "runs", "week5-checkpoint.log")
 
     print("\n[1/3] Demo 1 (Kernel Hot-Loop Detection trên QEMU CPUS=4) ...")
     demo1_out = run_qemu_seq(
@@ -194,16 +194,16 @@ def cmd_week6():
     print(" TUẦN 6 — STRESS TESTING: 10x CPUS=1 + 10x CPUS=4 (300 TEST CASES)")
     print("========================================================================")
     ensure_built()
-    stress_dir = os.path.join(REPO_ROOT, "results", "kprof-stress")
+    stress_dir = os.path.join(REPO_ROOT, "results", "kprof", "stress")
     os.makedirs(stress_dir, exist_ok=True)
 
     print("\n[1/2] Running 10x kproftest on CPUS=1 ...")
     rc1, out1 = run_host_capture(
-        ["python3", "scripts/run_kprof_tests.py", "--cpus", "1", "--repeat", "10", "--logdir", "results/kprof-stress"]
+        ["python3", "scripts/run_kprof_tests.py", "--cpus", "1", "--repeat", "10", "--logdir", "results/kprof/stress"]
     )
     print("\n[2/2] Running 10x kproftest on CPUS=4 ...")
     rc4, out4 = run_host_capture(
-        ["python3", "scripts/run_kprof_tests.py", "--cpus", "4", "--repeat", "10", "--logdir", "results/kprof-stress"]
+        ["python3", "scripts/run_kprof_tests.py", "--cpus", "4", "--repeat", "10", "--logdir", "results/kprof/stress"]
     )
 
     log_paths = re.findall(r"log=(\S+)", out1 + "\n" + out4)
@@ -247,7 +247,7 @@ def cmd_week7():
     print(" TUẦN 7 — SCIENTIFIC OVERHEAD BENCHMARK (STOCK vs PROF-OFF vs PROF-ON)")
     print("========================================================================")
     ensure_built()
-    bench_out = os.path.join(REPO_ROOT, "results", "kprof-bench")
+    bench_out = os.path.join(REPO_ROOT, "results", "kprof", "bench")
 
     rc = run_host(
         [
@@ -260,7 +260,7 @@ def cmd_week7():
             "--workloads",
             "cpu 500,sys 50,io 20",
             "--out",
-            "results/kprof-bench",
+            "results/kprof/bench",
         ],
         check=False,
     )
@@ -291,8 +291,8 @@ def cmd_week8():
     print("========================================================================")
     print(" TUẦN 8 — CODE FREEZE: CLEAN REBUILD, SYMBOL DRIFT & REGRESSION")
     print("========================================================================")
-    os.makedirs(os.path.join(REPO_ROOT, "results", "kprof"), exist_ok=True)
-    log_path = os.path.join(REPO_ROOT, "results", "kprof", "week8-freeze.log")
+    os.makedirs(os.path.join(REPO_ROOT, "results", "kprof", "runs"), exist_ok=True)
+    log_path = os.path.join(REPO_ROOT, "results", "kprof", "runs", "week8-freeze.log")
 
     print("\n[1/4] Clean rebuild ...")
     run_host(["make", "clean"])

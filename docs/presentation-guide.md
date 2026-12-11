@@ -15,11 +15,11 @@ Hệ điều hành `xv6-riscv` gốc thiếu công cụ quan sát nội tại kh
 |---|---|---|---|---|
 | **Trần Thái Sơn** | **Stack Backtrace & Embedded Symbol Table** | In vết ngăn xếp có tên hàm ngay khi kernel `panic()`, đối chiếu khớp `addr2line` | `SYS_bttest (23)`<br>`SYS_panic_test (24)` | `bttest`, `panic_test`, `tools/gen_ksym.py`, `tools/verify_ksym.py` |
 | **Nguyễn Anh Tú** | **Timer-driven Sampling Profiler (`kprof`)** | Lấy mẫu PC định kỳ theo ngắt timer để tìm điểm nóng (hot spot) CPU ở kernel & user | `SYS_kprof (26)` | `kprof`, `kproftest` (15 cases), `kbench`, `scripts/run_kprof_tests.py` |
-| **Nguyễn Tuấn Việt** | **Lock Statistics (`lockstat`) & Runner/CI** | Đếm lượt giữ lock và mức độ tranh chấp (`contended`, `failed_attempts`) từng spinlock | `SYS_lockstat_ctl (25)`<br>`SYS_lockstat (27)` | `lockstat`, `locktest`, `test_runner.sh` / `test_runner.py`, GitHub CI |
+| **Nguyễn Tuấn Việt** | **Lock Statistics (`lockstat`) & Runner/CI** | Đếm lượt giữ lock và mức độ tranh chấp (`contended`, `failed_attempts`) từng spinlock | `SYS_lockstat_ctl (25)`<br>`SYS_lockstat (27)` | `lockstat`, `locktest`, `scripts/test_runner.sh` / `.py`, GitHub CI |
 
 ### 1.2. Cách 3 module liên kết với nhau
 - **Tích hợp symbol table giữa Sơn và Tú:** `kprof` lưu địa chỉ `pc` thô trong ngắt timer (để giữ đường ngắt $O(1)$), sau đó ở user space khi chạy `kprof top`, `kprof fn`, `kprof dump`, công cụ gọi `kprof(KPROF_CMD_SYM, ...)` để kernel tra cứu `ksym_lookup()` của Sơn, đổi địa chỉ hex sang `tên_hàm+offset`. Riêng mẫu `is_user == 1` **tuyệt đối không** tra bảng symbol kernel.
-- **Tích hợp kiểm thử 3 chiều (`IN01`):** Trong `test_runner.py`, kịch bản `IN01` chạy đồng thời cả 3 công cụ trong cùng một phiên QEMU (`kprof start` → `lockstat reset` → `locktest contention` → `kprof stop` → `kprof top` → `lockstat` → `bttest`).
+- **Tích hợp kiểm thử 3 chiều (`IN01`):** Trong `scripts/test_runner.py`, kịch bản `IN01` chạy đồng thời cả 3 công cụ trong cùng một phiên QEMU (`kprof start` → `lockstat reset` → `locktest contention` → `kprof stop` → `kprof top` → `lockstat` → `bttest`).
 - **Chuẩn biên dịch & Code style chung:** Kernel dùng `printk(...)` (`kernel/printk.c`), toàn bộ mã nguồn C format qua `make fmt` (`clang-format`), compile với `-Wall -Werror -fno-omit-frame-pointer`.
 
 ---
@@ -75,7 +75,7 @@ Hệ điều hành `xv6-riscv` gốc thiếu công cụ quan sát nội tại kh
 - **Các giới hạn cần giải thích trung thực nếu thầy hỏi:**
   1. Tỷ lệ `%` tính trên `recorded` samples là **ước lượng phân bố mẫu timer** (~100 ms/tick trên QEMU xv6), không phải số lần gọi hàm hay CPU cycle tuyệt đối.
   2. **Sampling bias:** Đoạn code tắt ngắt (`push_off()` như giữ spinlock dài) sẽ trì hoãn ngắt timer đến khi `pop_off()`, khiến mẫu có xu hướng dồn vào ngay sau lệnh `release()`/`pop_off()`.
-  3. **Giải thích số liệu Benchmark `io 20` (`results/kprof-bench/summary.csv`):**
+  3. **Giải thích số liệu Benchmark `io 20` (`results/kprof/bench/summary.csv`):**
      - Với `cpu 500` (~10 ticks) và `sys 50` (~7 ticks), chênh lệch giữa `stock`, `prof-off` và `prof-on` chỉ quanh `-5.9%` đến `+2.1%` (nằm trong sai số 1 tick).
      - Riêng `io 20` thời gian chạy rất ngắn (`2.4–5.2 ticks`), mỗi tick là `100 ms` nên chỉ cần chênh 1–2 ticks (do nhiễu host hoặc do bản build tích hợp đang bật sẵn `lockstat` trên các lock I/O như `bcache`, `log`, `virtio_disk`) là tỷ lệ phần trăm nhảy lên `+52.9%`/`+66.7%`. Quan trọng: `prof-on` (`3.8` ticks trên 1 CPU, `4.6` ticks trên 4 CPU) không hề chậm hơn `prof-off` (`4.0` và `5.2` ticks).
 
@@ -101,7 +101,7 @@ Hệ điều hành `xv6-riscv` gốc thiếu công cụ quan sát nội tại kh
   - Mảng `lock_registry[MAX_REG_LOCKS = 192]` lưu con trỏ `struct spinlock *lk` và `id` tự tăng duy nhất (nhiều lock trùng tên như `"pipe"` hay `"proc"` vẫn phân biệt được nhờ `id`). Khi pipe bị hủy, `pipeclose()` gọi `unregister_lock()` để giải phóng slot, tránh rò rỉ slot và dangling pointer.
   - Bảo vệ `lock_registry` bằng `reg_lock` riêng (`reg_acquire`/`reg_release` dùng `push_off()` + `__sync_lock_test_and_set`), **không** đi qua `acquire()` để tránh đệ quy vô tận.
   - `sys_lockstat()` đọc từng chunk `LOCKSTAT_CHUNK = 8` phần tử (giải phóng `reg_lock` trước khi `copyout()` ra user space).
-- **Cơ chế tắt/bật & Overhead (`results/week7/overhead_report.md`):**
+- **Cơ chế tắt/bật & Overhead (`results/lockstat/bench/overhead_report.md`):**
   - Compile-time: `make LOCKSTAT=0` bật `-DLOCKSTAT_NO_INST` loại bỏ toàn bộ instrumentation (làm baseline chuẩn).
   - Runtime: `lockstat disable` / `enable` (`LOCKSTAT_CTL_DISABLE`/`ENABLE`).
   - Trên benchmark 7 lượt/điểm: tải nhẹ (`light`) overhead trung bình chỉ **+1.49%** (`CPUS=1`) và **+0.54%** (`CPUS=4`) so với `LOCKSTAT=0`; thêm reader đọc định kỳ ~168 snapshots gần như không làm chậm worker (`2237.5 ms` vs `2253.8 ms`).

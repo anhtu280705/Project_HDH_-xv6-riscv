@@ -52,19 +52,19 @@ Dự án bổ sung ba hệ thống con cốt lõi vào nhân xv6 mà vẫn giữ
 ```text
 .
 ├── .github/workflows/       # CI GitHub Actions (build, fmt, usertests, lockstat_ci)
-├── docs/                    # Tài liệu thiết kế, handoff, kế hoạch và hướng dẫn thuyết trình
+├── docs/                    # Tài liệu kỹ thuật, handoff, kế hoạch, nhật ký và hướng dẫn bảo vệ
 ├── kernel/                  # Mã nguồn nhân xv6 + backtrace.c, ksym.c, kprof.c, spinlock.c
-├── logs/                    # Raw logs kiểm chứng backtrace và symbol verifier
 ├── mkfs/                    # Công cụ tạo ảnh đĩa fs.img của xv6
-├── progress/                # Nhật ký tiến độ hàng tuần
-├── results/                 # Dữ liệu thực nghiệm: stress 20 lượt, benchmark overhead, integration-main
-├── scripts/                 # Script Python tự động chạy test & đo benchmark kprof
+├── results/                 # Dữ liệu thực nghiệm tổ chức theo module:
+│   ├── backtrace/           #   Logs baseline/final clean build & symbol verifier
+│   ├── kprof/               #   runs/, stress/ (20 lượt, 300/300 PASS), bench/ (raw & summary)
+│   ├── lockstat/            #   stress/ (CPUS=1 & CPUS=4), bench/ (overhead_report.md)
+│   └── integration/         #   Logs kiểm chứng tích hợp IN01, usertests, grind trên main
+├── scripts/                 # Automation, host test runner (test_runner.sh/.py) & benchmark
 ├── tools/                   # Quy trình 2-pass symbol table (gen_ksym.py, verify_ksym.py)
 ├── user/                    # Công cụ & test user space (bttest, panic_test, kprof, kproftest, kbench, lockstat, locktest)
 ├── AGENTS.md                # Quy ước kỹ thuật và invariants bắt buộc của dự án
-├── Makefile                 # Quy trình biên dịch 2-pass link, test-ksym, qemu và fmt
-├── test_runner.py           # Host test runner tự động cho lockstat & tích hợp IN01
-└── test_runner.sh           # Wrapper chạy nhanh test_runner.py bằng 1 lệnh
+└── Makefile                 # Quy trình biên dịch 2-pass link, test-ksym, qemu và fmt
 ```
 
 ---
@@ -142,22 +142,23 @@ $ lockstat
 |---|---|---|
 | Code style & ELF `.ksym` | `make fmt && git diff --exit-code && make test-ksym` | `211 symbols` (0 drift), **12/12 checks PASS** |
 | Sampling Profiler suite | `python3 scripts/run_kprof_tests.py --cpus 4 --repeat 1` | **15/15 PASS** (`CPUS=1` & `CPUS=4`); Stress 20 lượt: **300/300 PASS** |
-| Lockstat & Tích hợp `IN01` | `CPUS=4 ./test_runner.sh` | **17/17 PASS** (`CPUS=1` & `CPUS=4`), gồm `LS01`–`LS08`, CLI, Expected-Panic & `IN01` |
+| Lockstat & Tích hợp `IN01` | `CPUS=4 ./scripts/test_runner.sh` | **17/17 PASS** (`CPUS=1` & `CPUS=4`), gồm `LS01`–`LS08`, CLI, Expected-Panic & `IN01` |
 | Hồi quy xv6 gốc | `usertests -q` / `./test-xv6.py crash` | `ALL TESTS PASSED`, crash recovery OK |
 
 Tóm tắt kết quả đo **Overhead** (chi tiết phương pháp và raw data xem trong báo cáo bên dưới):
-- **`kprof`** ([summary.csv](results/kprof-bench/summary.csv)): Sai lệch trung bình trên `cpu 500` và `sys 50` nằm trong khoảng `-5.9%` đến `+2.1%` (trong biên độ 1 tick = `100 ms`).
-- **`lockstat`** ([overhead_report.md](results/week7/overhead_report.md)): Trên tải nhẹ 7 lượt/điểm, overhead trung bình là **+1.49%** (`CPUS=1`) và **+0.54%** (`CPUS=4`) so với bản compile tắt hoàn toàn (`LOCKSTAT=0`); đọc snapshot định kỳ không gây nghẽn đáng kể cho worker.
+- **`kprof`** ([summary.csv](results/kprof/bench/summary.csv)): Sai lệch trung bình trên `cpu 500` và `sys 50` nằm trong khoảng `-5.9%` đến `+2.1%` (trong biên độ 1 tick = `100 ms`).
+- **`lockstat`** ([overhead_report.md](results/lockstat/bench/overhead_report.md)): Trên tải nhẹ 7 lượt/điểm, overhead trung bình là **+1.49%** (`CPUS=1`) và **+0.54%** (`CPUS=4`) so với bản compile tắt hoàn toàn (`LOCKSTAT=0`); đọc snapshot định kỳ không gây nghẽn đáng kể cho worker.
 
 ---
 
 ## Tài liệu tham khảo nội bộ
 
-- Hướng dẫn tổng hợp kiến thức, kịch bản demo & Q&A bảo vệ: [docs/presentation_guide.md](docs/presentation_guide.md)
+- Hướng dẫn tổng hợp kiến thức, kịch bản demo & Q&A bảo vệ: [docs/presentation-guide.md](docs/presentation-guide.md)
 - Tài liệu bàn giao trạng thái final: [docs/handoff.md](docs/handoff.md)
 - Đặc tả kỹ thuật Sampling Profiler: [docs/kprof.md](docs/kprof.md)
 - Báo cáo kỹ thuật Backtrace & Symbol Verifier: [docs/backtrace-week7.md](docs/backtrace-week7.md)
 - Kế hoạch & phân công ban đầu: [docs/project-plan.md](docs/project-plan.md)
+- Nhật ký khởi tạo Tuần 1: [docs/week-01-log.md](docs/week-01-log.md)
 - Quy ước kỹ thuật & kernel invariants: [AGENTS.md](AGENTS.md)
 
 ---

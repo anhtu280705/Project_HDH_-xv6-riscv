@@ -37,7 +37,7 @@ ap.add_argument("--toolkit", default=".", help="dir with the toolkit kernel + fs
 ap.add_argument("--runs", type=int, default=5)
 ap.add_argument("--cpus", default="1,4")
 ap.add_argument("--workloads", default="cpu 1500,sys 200,io 30")
-ap.add_argument("--out", default="results/kprof-bench")
+ap.add_argument("--out", default="results/kprof/bench")
 ap.add_argument("--timeout", type=int, default=300)
 args = ap.parse_args()
 os.makedirs(args.out, exist_ok=True)
@@ -195,7 +195,7 @@ with open(os.path.join(args.out, "summary.csv"), "w", newline="") as f:
             w.writerow(row)
             summary_rows.append(row)
 
-print("\n=== BENCHMARK SUMMARY (results/kprof-bench/summary.csv) ===")
+print("\n=== BENCHMARK SUMMARY (results/kprof/bench/summary.csv) ===")
 print("%-4s  %-10s  %-9s  %4s  %12s  %6s  %9s  %17s" % (
     "CPUS", "Workload", "Config", "Runs", "Mean (ticks)", "Stdev", "Min..Max", "Overhead vs Stock"
 ))

@@ -754,7 +754,7 @@ def main():
     parser.add_argument("--bench-runs", type=int, default=5, help="Repetitions per benchmark point (default 5)")
     parser.add_argument("--bench-light-iters", type=int, default=8000, help="Iterations for light workload")
     parser.add_argument("--bench-cont-iters", type=int, default=4000, help="Iterations per worker for contended workload")
-    parser.add_argument("--bench-report", default="results/week7/overhead_report.md", help="Markdown report path")
+    parser.add_argument("--bench-report", default="results/lockstat/bench/overhead_report.md", help="Markdown report path")
     parser.add_argument("--demo", action="store_true", help="Run automated defense demo on QEMU with step timeouts")
     parser.add_argument("--log", default=None, help="Output log path")
     args = parser.parse_args()
@@ -764,11 +764,11 @@ def main():
     elif "LOG_FILE" in os.environ:
         log_path = os.environ["LOG_FILE"]
     elif args.bench:
-        log_path = "results/week7/overhead_benchmark.log"
+        log_path = "results/lockstat/bench/overhead_benchmark.log"
     elif args.demo:
-        log_path = "results/week7/demo_output.log"
+        log_path = "results/lockstat/bench/demo_output.log"
     elif args.long_stress:
-        log_path = f"results/week7/long_stress_cpus{args.cpus}.log"
+        log_path = f"results/lockstat/bench/long_stress_cpus{args.cpus}.log"
     else:
         log_path = "test_results.log"
 

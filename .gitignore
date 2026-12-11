@@ -7,6 +7,8 @@ _*
 *.img
 /mkfs/mkfs
 /kernel/kernel
+/kernel/kernel.base
+/kernel/ksymtab.S
 /user/usys.S
 .gdbinit
 TAGS

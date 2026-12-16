@@ -32,7 +32,7 @@ class QEMU(object):
         self.output = ""
         self.outbytes = bytearray()
         self.reported = 0
-        time.sleep(1)
+        time.sleep(0.1)
 
     def reset_fs(self):
         try:
@@ -63,7 +63,7 @@ class QEMU(object):
         
     def crash(self):
         ps = run(['ps', '-opid', '--no-headers', '--ppid', str(self.proc.pid)], stdout=subprocess.PIPE, encoding='utf8')
-        kids = [int(line) for line in ps.stdout.splitlines()]
+        kids = [int(line) for line in ps.stdout.splitlines() if line.strip()]
         if len(kids) == 0:
             print("no qemu")
             sys.exit(1)
@@ -72,6 +72,23 @@ class QEMU(object):
 
     def stop(self):
         self.proc.terminate()
+        try:
+            self.proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
+            self.proc.wait()
+
+    def wait_prompt(self, timeout=30):
+        deadline = time.time() + timeout
+        while True:
+            self.read()
+            if any(re.match(r'^panic:', line) for line in self.lines()):
+                self.error('^panic:')
+            if "init: starting sh" in self.output and "$ " in self.output:
+                return
+            if time.time() >= deadline:
+                self.error('^\\$ ')
+            time.sleep(0.05)
 
     def read(self):
         while True:
@@ -128,19 +145,38 @@ class QEMU(object):
             if self.match(*regexps, exit=False):
                 return
 
-def crash_log():
+def crash_log(attempt=0):
     q = QEMU(True)
+    q.wait_prompt(timeout=30)
     q.cmd("logstress f0 f1 f2 f3 f4 f5\n")
-    time.sleep(2)
+    delay = 5.0 + (attempt % 4) * 0.4
+    deadline = time.time() + delay
+    while time.time() < deadline:
+        q.read()
+        if any(re.match(r'^panic:', line) for line in q.lines()):
+            q.error('^panic:')
+        time.sleep(0.1)
     q.crash()
     q.stop()
 
 def recover_log():
     q = QEMU()
-    time.sleep(2)
-    q.read()
-    ok = q.match('^recovering', exit=False)
+    deadline = time.time() + 30
+    ok = False
+    while True:
+        q.read()
+        if any(re.match(r'^panic:', line) for line in q.lines()):
+            q.error('^panic:')
+        if q.match('^recovering', exit=False):
+            ok = True
+            break
+        if "init: starting sh" in q.output and "$ " in q.output:
+            break
+        if time.time() >= deadline:
+            q.error('^recovering|^\\$ ')
+        time.sleep(0.05)
     if ok:
+        q.wait_prompt(timeout=30)
         q.cmd("ls\n")
         q.monitor('f5', timeout=30)
     q.stop()
@@ -148,6 +184,7 @@ def recover_log():
 
 def forphan():
     q = QEMU(True)
+    q.wait_prompt(timeout=30)
     q.cmd("forphan\n")
     q.monitor('wait', timeout=30)
     q.crash()
@@ -155,6 +192,7 @@ def forphan():
 
 def dorphan():
     q = QEMU(True)
+    q.wait_prompt(timeout=30)
     q.cmd("dorphan\n")
     q.monitor('wait', timeout=30)
     q.crash()
@@ -167,8 +205,8 @@ def recover_orphan():
 
 def test_log():
     print("Test recovery of log")
-    for i in range(20):
-        crash_log()
+    for i in range(30):
+        crash_log(i)
         ok = recover_log()
         if ok:
             print("OK")
@@ -203,6 +241,7 @@ def test_usertests(test=""):
     elif test != "":
         opt += " " + test
     q = QEMU(True)
+    q.wait_prompt(timeout=30)
     q.cmd("usertests" + opt + "\n")
     q.monitor('^ALL TESTS PASSED', progress='test', timeout=timeout)
     q.stop()

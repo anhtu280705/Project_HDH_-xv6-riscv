@@ -14,6 +14,15 @@ jobs:
       - run: make kernel/kernel fs.img
       - run: ./test-xv6.py usertests
       - run: ./test-xv6.py crash
+      - name: Print test-xv6.out tail on failure
+        if: failure()
+        run: |
+          if [ -f test-xv6.out ]; then
+            echo "=== Last 80 lines of test-xv6.out ==="
+            tail -n 80 test-xv6.out
+          else
+            echo "test-xv6.out not found"
+          fi
 
   macos:
     runs-on: macos-latest

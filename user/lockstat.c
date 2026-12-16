@@ -81,8 +81,25 @@ print_table(struct lockstat *arr, int n)
     print_pad(arr[i].name, 18);
     print_num_pad(arr[i].acquisitions, 14);
     print_num_pad(arr[i].contended_acquisitions, 14);
-    printf("%d\n", arr[i].failed_attempts);
+    printf("%u\n", arr[i].failed_attempts);
   }
+}
+
+void
+print_raw(struct lockstat *arr, int n)
+{
+  printf("ID\tNAME\tACQUIRES\tCONTENDED\tFAILED_SPINS\n");
+  for (int i = 0; i < n; i++) {
+    printf("%u\t%s\t%u\t%u\t%u\n", arr[i].id, arr[i].name, arr[i].acquisitions,
+           arr[i].contended_acquisitions, arr[i].failed_attempts);
+  }
+}
+
+static void
+print_usage(void)
+{
+  printf("Usage: lockstat [--raw] [--sort=contended|--sort=acquires]\n");
+  printf("       lockstat <info|reset|enable|disable|delta [sec] [--raw]>\n");
 }
 
 int
@@ -133,8 +150,20 @@ main(int argc, char *argv[])
 
   if (argc >= 2 && strcmp(argv[1], "delta") == 0) {
     int ticks = 10;
-    if (argc >= 3)
-      ticks = atoi(argv[2]) * 10;
+    int raw_mode = 0;
+    int seen_sec = 0;
+    for (int i = 2; i < argc; i++) {
+      if (strcmp(argv[i], "--raw") == 0) {
+        raw_mode = 1;
+      } else if (!seen_sec && argv[i][0] != '-') {
+        ticks = atoi(argv[i]) * 10;
+        seen_sec = 1;
+      } else {
+        printf("lockstat: unknown option '%s'\n", argv[i]);
+        print_usage();
+        exit(1);
+      }
+    }
     if (ticks <= 0)
       ticks = 10;
 
@@ -169,7 +198,7 @@ main(int argc, char *argv[])
       uint df = g_s2[i].failed_attempts >= fail1
                   ? (g_s2[i].failed_attempts - fail1)
                   : g_s2[i].failed_attempts;
-      if (da > 0 || dc > 0 || df > 0) {
+      if ((da > 0 || dc > 0 || df > 0) && nd < MAX_LOCKS) {
         g_delta[nd].id = g_s2[i].id;
         strcpy(g_delta[nd].name, g_s2[i].name);
         g_delta[nd].acquisitions = da;
@@ -179,14 +208,32 @@ main(int argc, char *argv[])
       }
     }
     sort_stats(g_delta, nd, 0);
-    printf("=== LOCKSTAT DELTA (%d ticks) ===\n", ticks);
-    print_table(g_delta, nd);
+    if (raw_mode) {
+      print_raw(g_delta, nd);
+    } else {
+      printf("=== LOCKSTAT DELTA (%d ticks) ===\n", ticks);
+      print_table(g_delta, nd);
+    }
     exit(0);
   }
 
   int sort_by_acq = 0;
-  if (argc >= 2 && strcmp(argv[1], "--sort=acquires") == 0) {
-    sort_by_acq = 1;
+  int raw_mode = 0;
+  for (int i = 1; i < argc; i++) {
+    if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
+      print_usage();
+      exit(0);
+    } else if (strcmp(argv[i], "--sort=acquires") == 0) {
+      sort_by_acq = 1;
+    } else if (strcmp(argv[i], "--sort=contended") == 0) {
+      sort_by_acq = 0;
+    } else if (strcmp(argv[i], "--raw") == 0) {
+      raw_mode = 1;
+    } else {
+      printf("lockstat: unknown option '%s'\n", argv[i]);
+      print_usage();
+      exit(1);
+    }
   }
 
   int n = lockstat(g_stats, MAX_LOCKS);
@@ -196,6 +243,9 @@ main(int argc, char *argv[])
   }
 
   sort_stats(g_stats, n, sort_by_acq);
-  print_table(g_stats, n);
+  if (raw_mode)
+    print_raw(g_stats, n);
+  else
+    print_table(g_stats, n);
   exit(0);
 }

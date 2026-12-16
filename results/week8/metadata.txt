@@ -1,0 +1,24 @@
+Branch: feature/lockstat
+Parent commit: 6c63314e3cb8c4c8804ebab39605f5f05f234ede
+Backup tag (Week 7): backup-week7-clean -> 6c63314e3cb8c4c8804ebab39605f5f05f234ede
+Working tree state: Week 8/9 technical freeze changes ready for commit (uncommitted)
+Compiler: riscv64-linux-gnu-gcc (Ubuntu 11.4.0-1ubuntu1~22.04) 11.4.0
+QEMU: QEMU emulator version 9.0.2 (Debian 1:9.0.2+ds-4ubuntu5.4~backport22.04.202506131633~ubuntu22.04.1)
+clang-format: Ubuntu clang-format version 21.1.8 (++20251221032842+2078da43e25a-1~exp1~20251221153008.77)
+Host: Linux 5.10.16.3-microsoft-standard-WSL2 x86_64
+Date: 2026-12-16T13:24:00+07:00
+Checksum manifest: results/week8/SHA256SUMS (verify via: sha256sum -c results/week8/SHA256SUMS)
+
+Verification commands executed:
+- make fmt && make clean && make LOCKSTAT=0 fs.img
+- make clean && make fs.img
+- CPUS=4 LOG_FILE=results/week8/suite_cpus4.log ./test_runner.sh
+- CPUS=1 LOG_FILE=results/week8/suite_cpus1.log ./test_runner.sh
+- ./test_runner.sh --cpus 4 --demo --log results/week8/demo_output.log
+- ./test_runner.sh --cpus 4 --demo --log results/week9/demo_dryrun.log
+- CPUS=4 usertests -q + lockstat -> results/week8/usertests_lockstat.log
+- ./test-xv6.py usertests -> results/week8/usertests_full.log
+- ./test-xv6.py -q usertests -> results/week8/usertests.log
+- ./test-xv6.py crash -> results/week8/crash.log
+- ./test_runner.sh --cpus 4 --long-stress --stress-iters 10 --long-cycles 3
+- ./test_runner.sh --cpus 1 --long-stress --stress-iters 10 --long-cycles 3

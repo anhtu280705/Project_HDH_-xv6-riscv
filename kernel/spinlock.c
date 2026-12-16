@@ -405,7 +405,7 @@ printlockstat(struct spinlock *lk)
 #else
   uint acq, cont, fail;
   read_raw_counters(lk, &acq, &cont, &fail);
-  printk("lock %s: acquires=%d contended=%d failed=%d\n", lk->name, acq, cont,
+  printk("lock %s: acquires=%u contended=%u failed=%u\n", lk->name, acq, cont,
          fail);
 #endif
 }
@@ -423,12 +423,10 @@ printalllockstat(void)
   printlockstat(&wait_lock);
   printlockstat(&pid_lock);
   printlockstat(&kmem.lock);
+#ifndef LOCKSTAT_NO_INST
   for (int i = 0; i < NPROC; i++) {
-#ifdef LOCKSTAT_NO_INST
-    (void)i;
-#else
-    if (proc[i].lock.acquisitions > 0)
+    if (__atomic_load_n(&proc[i].lock.acquisitions, __ATOMIC_RELAXED) > 0)
       printlockstat(&proc[i].lock);
-#endif
   }
+#endif
 }

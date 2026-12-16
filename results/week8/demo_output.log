@@ -1,0 +1,578 @@
+========================================
+[TEST RUNNER] Khoi dong kiem thu xv6 (CPUS=4)
+========================================
+[BUILD] Dang bien dich xv6 fs.img (default)...
+========================================
+[DEMO] Kich ban demo tu dong lockstat (CPUS=4)
+========================================
+
+[DEMO STEP 0] Khoi dong xv6 QEMU (timeout=15s)...
+qemu-system-riscv64 -machine virt -bios none -kernel kernel/kernel -m 128M -smp 4 -nographic -global virtio-mmio.force-legacy=false -drive file=fs.img,if=none,format=raw,id=x0 -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
+
+xv6 kernel is booting
+
+hart 2 starting
+hart 1 starting
+hart 3 starting
+init: starting sh
+$ 
+[DEMO STEP 1/5] Kiem tra trang thai registry & reset (timeout=15s)...
+lockstat info
+lockstat registry: active=156 capacity=192 dropped=0 enabled=1
+$ lockstat reset
+lockstat: counters reset to 0
+$ 
+[DEMO STEP 2/5] Chay workload tranh chap & xep hang lock nong (timeout=25s)...
+locktest contention --cpus=4
+=== BAT DAU LOCK CONTENTION DEMO ===
+[DEMO] Danh sach lock co tranh chap (contended > 0):
+  - [id=4] kmem: acquires=1530, contended=6, failed_spins=93
+  - [id=7] proc: acquires=1561, contended=5, failed_spins=30
+  - [id=8] proc: acquires=1561, contended=2, failed_spins=6
+  - [id=9] proc: acquires=1693, contended=1, failed_spins=2
+  - [id=10] proc: acquires=3426, contended=3, failed_spins=122145
+  - [id=11] proc: acquires=3425, contended=12, failed_spins=117076
+  - [id=12] proc: acquires=3427, contended=15, failed_spins=177
+  - [id=13] proc: acquires=3424, contended=10, failed_spins=115629
+  - [id=14] proc: acquires=1557, contended=1, failed_spins=1
+  - [id=15] proc: acquires=1557, contended=1, failed_spins=6
+  - [id=17] proc: acquires=1557, contended=1, failed_spins=2
+  - [id=20] proc: acquires=1557, contended=1, failed_spins=6
+  - [id=23] proc: acquires=1557, contended=2, failed_spins=6
+  - [id=24] proc: acquires=1557, contended=1, failed_spins=2
+  - [id=26] proc: acquires=1557, contended=1, failed_spins=4
+  - [id=27] proc: acquires=1557, contended=1, failed_spins=23
+  - [id=28] proc: acquires=1557, contended=1, failed_spins=15
+  - [id=29] proc: acquires=1557, contended=1, failed_spins=1
+  - [id=36] proc: acquires=1557, contended=1, failed_spins=3
+  - [id=39] proc: acquires=1557, contended=1, failed_spins=6
+  - [id=42] proc: acquires=1557, contended=1, failed_spins=4
+  - [id=43] proc: acquires=1557, contended=1, failed_spins=2
+  - [id=44] proc: acquires=1557, contended=1, failed_spins=1
+  - [id=45] proc: acquires=1557, contended=2, failed_spins=8
+  - [id=47] proc: acquires=1557, contended=1, failed_spins=6
+  - [id=53] proc: acquires=1557, contended=1, failed_spins=10
+  - [id=60] proc: acquires=1557, contended=2, failed_spins=26
+  - [id=62] proc: acquires=1557, contended=1, failed_spins=7
+  - [id=64] proc: acquires=1557, contended=1, failed_spins=10
+  - [id=65] proc: acquires=1557, contended=1, failed_spins=2
+  - [id=68] proc: acquires=1557, contended=1, failed_spins=12
+  - [id=70] proc: acquires=1557, contended=1, failed_spins=2
+  - [id=154] ftable: acquires=348, contended=1, failed_spins=21
+[DEMO] Tong hop: acquires=109785, contended=82, failed_spins=355344
+[PASS] Contention xay ra hop le tren moi truong da CPU
+=== CONTENTION_TEST: [PASS] ===
+$ lockstat --sort=acquires
+ID      LOCK NAME         ACQUIRES      CONTENDED     FAILED_SPINS
+--------------------------------------------------------------------
+9       proc              13137         3             39
+12      proc              8094          16            179
+10      proc              8093          6             122401
+11      proc              8092          14            117080
+13      proc              8091          11            115632
+8       proc              6290          2             6
+7       proc              6229          7             2792
+14      proc              6224          2             5
+15      proc              6224          2             9
+16      proc              6224          1             1
+17      proc              6224          4             13
+18      proc              6224          2             2
+19      proc              6224          0             0
+20      proc              6224          3             9
+21      proc              6224          2             2
+22      proc              6224          1             1
+23      proc              6224          2             6
+24      proc              6224          2             3
+25      proc              6224          0             0
+26      proc              6224          2             6
+27      proc              6224          1             23
+28      proc              6224          1             15
+29      proc              6224          2             16
+30      proc              6224          1             2
+31      proc              6224          0             0
+32      proc              6224          1             17
+33      proc              6224          0             0
+34      proc              6224          0             0
+35      proc              6224          2             3
+36      proc              6224          4             8
+37      proc              6224          2             2
+38      proc              6224          4             9
+39      proc              6224          4             13
+40      proc              6224          4             9
+41      proc              6224          4             9
+42      proc              6224          6             23
+43      proc              6224          3             4
+44      proc              6224          3             6
+45      proc              6224          6             15
+46      proc              6224          5             7
+47      proc              6224          4             12
+48      proc              6224          4             11
+49      proc              6224          3             6
+50      proc              6224          5             12
+51      proc              6224          5             14
+52      proc              6224          2             3
+53      proc              6224          3             13
+54      proc              6224          3             6
+55      proc              6224          4             10
+56      proc              6224          3             6
+57      proc              6224          4             6
+58      proc              6224          5             9
+59      proc              6224          5             9
+60      proc              6224          8             36
+61      proc              6224          5             13
+62      proc              6224          6             18
+63      proc              6224          4             5
+64      proc              6224          4             14
+65      proc              6224          6             12
+66      proc              6224          5             6
+67      proc              6224          8             11
+68      proc              6224          10            29
+69      proc              6224          9             19
+70      proc              6224          10            15
+2       sleep lock        4498          0             0
+4       kmem              1627          6             93
+71      time              609           0             0
+154     ftable            354           1             21
+88      sleep lock        75            0             0
+72      bcache            74            0             0
+1       cons              50            0             0
+6       wait_lock         20            0             0
+155     virtio_disk       18            4             7732
+156     log               18            0             0
+78      sleep lock        15            0             0
+103     itable            14            0             0
+5       nextpid           5             0             0
+76      sleep lock        3             0             0
+80      sleep lock        3             0             0
+81      sleep lock        3             0             0
+82      sleep lock        3             0             0
+83      sleep lock        3             0             0
+84      sleep lock        3             0             0
+86      sleep lock        3             0             0
+104     sleep lock        3             0             0
+106     sleep lock        3             0             0
+$ lockstat
+ID      LOCK NAME         ACQUIRES      CONTENDED     FAILED_SPINS
+--------------------------------------------------------------------
+12      proc              18395         20            210
+70      proc              16525         18            31
+11      proc              18393         17            117110
+68      proc              16525         17            45
+69      proc              16525         17            38
+13      proc              18392         14            115639
+67      proc              16525         14            21
+60      proc              16525         12            42
+66      proc              16525         11            19
+7       proc              16531         10            4191
+62      proc              16525         10            26
+10      proc              18394         9             122528
+16      proc              16525         9             48
+51      proc              16525         9             31
+45      proc              16525         9             29
+50      proc              16525         9             23
+61      proc              16525         9             19
+59      proc              16525         9             16
+58      proc              16525         9             14
+41      proc              16525         8             31
+65      proc              16525         8             16
+15      proc              16525         7             28
+40      proc              16525         7             28
+42      proc              16525         7             24
+4       kmem              1719          6             93
+17      proc              16525         6             25
+39      proc              16525         6             24
+48      proc              16525         6             15
+47      proc              16525         6             14
+55      proc              16525         6             12
+57      proc              16525         6             9
+46      proc              16525         6             8
+27      proc              16525         5             604
+9       proc              38472         5             41
+44      proc              16525         5             27
+14      proc              16525         5             20
+64      proc              16525         5             15
+38      proc              16525         5             10
+49      proc              16525         5             10
+36      proc              16525         5             9
+56      proc              16525         5             8
+63      proc              16525         5             6
+155     virtio_disk       18            4             7732
+30      proc              16525         4             626
+26      proc              16525         4             28
+8       proc              16621         4             26
+29      proc              16525         4             18
+43      proc              16525         4             15
+20      proc              16525         4             14
+21      proc              16525         4             11
+54      proc              16525         4             10
+24      proc              16525         4             6
+25      proc              16525         3             28
+18      proc              16525         3             18
+53      proc              16525         3             13
+35      proc              16525         3             6
+34      proc              16525         2             13
+23      proc              16525         2             6
+52      proc              16525         2             3
+37      proc              16525         2             2
+1       cons              68            1             830
+154     ftable            360           1             21
+32      proc              16525         1             17
+28      proc              16525         1             15
+19      proc              16525         1             8
+22      proc              16525         1             1
+31      proc              16525         1             1
+2       sleep lock        14502         0             0
+5       nextpid           6             0             0
+6       wait_lock         24            0             0
+33      proc              16525         0             0
+71      time              628           0             0
+72      bcache            148           0             0
+76      sleep lock        6             0             0
+78      sleep lock        30            0             0
+80      sleep lock        6             0             0
+81      sleep lock        6             0             0
+82      sleep lock        6             0             0
+83      sleep lock        6             0             0
+84      sleep lock        6             0             0
+86      sleep lock        6             0             0
+88      sleep lock        150           0             0
+103     itable            20            0             0
+104     sleep lock        6             0             0
+106     sleep lock        6             0             0
+156     log               24            0             0
+$ 
+[DEMO STEP 3/5] Demo lock contention khi chay usertests (pipe1, forkfork, sharedfd) (timeout=90s)...
+lockstat reset
+lockstat: counters reset to 0
+$ usertests pipe1; usertests forkfork; usertests sharedfd
+usertests starting
+test pipe1: OK
+ALL TESTS PASSED
+usertests starting
+test forkfork: OK
+ALL TESTS PASSED
+usertests starting
+test sharedfd: OK
+ALL TESTS PASSED
+$ lockstat --sort=acquires
+ID      LOCK NAME         ACQUIRES      CONTENDED     FAILED_SPINS
+--------------------------------------------------------------------
+4       kmem              409584        0             0
+10      proc              313189        59            16024
+9       proc              176823        44            14914
+11      proc              54768         58            5480
+12      proc              53171         40            3001
+13      proc              47956         46            804
+14      proc              47549         384           10849288
+15      proc              47350         379           10407238
+8       proc              46746         40            620
+7       proc              46559         115           30722
+16      proc              46148         58            244
+17      proc              46148         66            224
+18      proc              46148         49            128
+19      proc              46148         61            224
+20      proc              46148         59            10318
+21      proc              46148         58            3796
+22      proc              46148         71            324
+23      proc              46148         73            979
+24      proc              46148         90            461
+25      proc              46148         75            334
+26      proc              46148         82            4554
+27      proc              46148         77            264
+28      proc              46148         77            268
+29      proc              46148         74            326
+30      proc              46148         86            1079
+31      proc              46148         81            318
+32      proc              46148         89            348
+33      proc              46148         107           783
+34      proc              46148         112           392
+35      proc              46148         112           333
+36      proc              46148         128           425
+37      proc              46148         125           842
+38      proc              46148         129           745
+39      proc              46148         125           330
+40      proc              46148         130           368
+41      proc              46148         147           2480
+42      proc              46148         141           487
+43      proc              46148         120           404
+44      proc              46148         178           653
+45      proc              46148         169           1769
+46      proc              46148         171           1264
+47      proc              46148         146           467
+48      proc              46148         181           1526
+49      proc              46148         198           619
+50      proc              46148         225           2136
+51      proc              46148         223           2823
+52      proc              46148         178           883
+53      proc              46148         179           970
+54      proc              46148         207           608
+55      proc              46148         199           593
+56      proc              46148         207           668
+57      proc              46148         205           648
+58      proc              46148         197           558
+59      proc              46148         216           605
+60      proc              46148         211           589
+61      proc              46148         204           3273
+62      proc              46148         193           500
+63      proc              46148         185           586
+64      proc              46148         257           843
+65      proc              46148         287           727
+66      proc              46148         271           712
+67      proc              46148         278           19086
+68      proc              46148         287           816
+69      proc              46148         258           7158
+70      proc              46148         276           1157
+72      bcache            29382         0             0
+106     sleep lock        12058         7             9031
+155     virtio_disk       10143         1420          4625300
+156     log               9910          6             13867
+92      sleep lock        9723          0             0
+87      sleep lock        4731          0             0
+74      sleep lock        4188          0             0
+89      sleep lock        3666          0             0
+93      sleep lock        3666          0             0
+154     ftable            2480          0             0
+99      sleep lock        1718          0             0
+96      sleep lock        1701          0             0
+100     sleep lock        1673          0             0
+101     sleep lock        1673          0             0
+6       wait_lock         1643          327           1574683
+90      sleep lock        1316          0             0
+102     sleep lock        1049          0             0
+98      sleep lock        883           0             0
+91      sleep lock        863           0             0
+79      sleep lock        860           0             0
+103     itable            853           0             0
+88      sleep lock        691           0             0
+77      sleep lock        655           0             0
+78      sleep lock        646           0             0
+97      sleep lock        646           0             0
+86      sleep lock        643           0             0
+73      sleep lock        578           0             0
+5       nextpid           411           0             0
+2       sleep lock        382           0             0
+95      sleep lock        347           0             0
+80      sleep lock        338           0             0
+81      sleep lock        335           0             0
+82      sleep lock        335           0             0
+83      sleep lock        335           0             0
+84      sleep lock        334           0             0
+71      time              266           0             0
+1       cons              163           3             5537
+94      sleep lock        138           0             0
+75      sleep lock        134           0             0
+76      sleep lock        106           0             0
+85      sleep lock        68            0             0
+104     sleep lock        33            0             0
+$ lockstat
+ID      LOCK NAME         ACQUIRES      CONTENDED     FAILED_SPINS
+--------------------------------------------------------------------
+155     virtio_disk       10143         1420          4625300
+14      proc              60580         388           10849333
+15      proc              60381         382           10407260
+6       wait_lock         1647          327           1574683
+68      proc              59179         298           840
+67      proc              59179         291           19112
+70      proc              59179         288           1180
+65      proc              59179         288           728
+66      proc              59179         276           721
+69      proc              59179         269           7177
+64      proc              59179         257           843
+50      proc              59179         229           2143
+51      proc              59179         228           2833
+59      proc              59179         222           614
+60      proc              59179         220           603
+61      proc              59179         214           3305
+56      proc              59179         213           676
+57      proc              59179         209           655
+54      proc              59179         208           609
+49      proc              59179         203           624
+58      proc              59179         203           568
+62      proc              59179         201           512
+55      proc              59179         200           596
+63      proc              59179         186           594
+48      proc              59179         185           1543
+52      proc              59179         181           886
+53      proc              59179         180           981
+44      proc              59179         180           656
+46      proc              59179         175           1270
+45      proc              59179         170           1770
+41      proc              59179         150           2485
+47      proc              59179         148           469
+42      proc              59179         142           491
+38      proc              59179         134           752
+40      proc              59179         132           371
+36      proc              59179         129           426
+37      proc              59179         128           846
+39      proc              59179         127           333
+7       proc              59591         121           33747
+43      proc              59179         121           406
+35      proc              59179         117           346
+34      proc              59179         113           417
+33      proc              59179         108           784
+24      proc              59179         90            461
+32      proc              59179         90            361
+30      proc              59179         86            1079
+26      proc              59179         84            4557
+31      proc              59179         82            325
+28      proc              59179         80            284
+27      proc              59179         78            271
+23      proc              59179         76            998
+25      proc              59179         75            334
+29      proc              59179         75            327
+22      proc              59179         74            338
+17      proc              59179         68            237
+10      proc              326220        63            16141
+20      proc              59179         63            10350
+19      proc              59179         62            238
+21      proc              59179         61            3815
+16      proc              59179         61            271
+11      proc              67799         60            5495
+18      proc              59179         50            137
+13      proc              60987         48            831
+9       proc              208826        47            15135
+12      proc              66202         42            3016
+8       proc              59807         41            622
+106     sleep lock        12061         7             9031
+156     log               9916          6             13867
+1       cons              181           3             5537
+2       sleep lock        13008         0             0
+4       kmem              409676        0             0
+5       nextpid           412           0             0
+71      time              289           0             0
+72      bcache            29456         0             0
+73      sleep lock        653           0             0
+74      sleep lock        4188          0             0
+75      sleep lock        134           0             0
+76      sleep lock        106           0             0
+77      sleep lock        670           0             0
+78      sleep lock        646           0             0
+79      sleep lock        863           0             0
+80      sleep lock        341           0             0
+81      sleep lock        335           0             0
+82      sleep lock        335           0             0
+83      sleep lock        335           0             0
+84      sleep lock        337           0             0
+85      sleep lock        68            0             0
+86      sleep lock        646           0             0
+87      sleep lock        4731          0             0
+88      sleep lock        694           0             0
+89      sleep lock        3666          0             0
+90      sleep lock        1316          0             0
+91      sleep lock        863           0             0
+92      sleep lock        9726          0             0
+93      sleep lock        3666          0             0
+94      sleep lock        138           0             0
+95      sleep lock        347           0             0
+96      sleep lock        1701          0             0
+97      sleep lock        649           0             0
+98      sleep lock        883           0             0
+99      sleep lock        1718          0             0
+100     sleep lock        1673          0             0
+101     sleep lock        1673          0             0
+102     sleep lock        1049          0             0
+103     itable            859           0             0
+104     sleep lock        36            0             0
+154     ftable            2486          0             0
+$ 
+[DEMO STEP 4/5] Do bien thien thoi gian thuc voi lockstat delta 1 (timeout=25s)...
+locktest pulse 12 30 &; lockstat delta 1
+=== LOCKSTAT DELTA (10 ticks) ===
+ID      LOCK NAME         ACQUIRES      CONTENDED     FAILED_SPINS
+--------------------------------------------------------------------
+235     pipe              7760          3535          7088920
+10      proc              44142         298           8787
+14      proc              44619         289           4680
+12      proc              45107         282           8425
+13      proc              44216         275           6681
+7       proc              23269         108           760
+4       kmem              15577         103           5221
+38      proc              23262         52            623
+39      proc              23262         51            286
+15      proc              23263         49            3161
+154     ftable            15468         49            484
+8       proc              23269         49            252
+9       proc              23304         46            307
+37      proc              23262         45            269
+44      proc              23262         44            2798
+19      proc              23263         43            830
+22      proc              23263         42            1229
+35      proc              23262         42            321
+20      proc              23263         42            219
+70      proc              23262         42            214
+17      proc              23263         41            6031
+18      proc              23263         41            1611
+56      proc              23262         41            1485
+57      proc              23262         41            1169
+40      proc              23262         41            677
+36      proc              23262         41            431
+21      proc              23263         41            280
+61      proc              23262         40            2898
+43      proc              23262         39            3144
+52      proc              23262         39            235
+16      proc              23263         39            209
+11      proc              23384         38            12050
+54      proc              23262         38            3366
+29      proc              23262         38            208
+69      proc              23262         37            3736
+66      proc              23262         37            187
+62      proc              23262         37            179
+63      proc              23262         36            2596
+30      proc              23262         36            330
+27      proc              23262         36            248
+68      proc              23262         36            185
+58      proc              23262         35            4466
+49      proc              23262         35            702
+26      proc              23262         35            228
+31      proc              23262         35            228
+34      proc              23262         35            194
+32      proc              23262         34            2929
+50      proc              23262         34            2162
+55      proc              23262         34            1494
+51      proc              23262         34            768
+23      proc              23262         34            740
+45      proc              23262         34            194
+59      proc              23262         33            199
+47      proc              23262         33            198
+48      proc              23262         33            175
+60      proc              23262         32            4660
+53      proc              23262         32            4378
+46      proc              23262         32            2188
+33      proc              23262         32            184
+25      proc              23262         32            149
+67      proc              23262         31            133
+24      proc              23262         30            2016
+42      proc              23262         30            202
+65      proc              23262         29            264
+41      proc              23262         26            172
+64      proc              23262         23            316
+28      proc              23262         21            8905
+155     virtio_disk       6             1             1653
+71      time              3887          1             12
+5       nextpid           4             0             0
+6       wait_lock         5             0             0
+72      bcache            7             0             0
+95      sleep lock        6             0             0
+98      sleep lock        3             0             0
+103     itable            5             0             0
+106     sleep lock        2             0             0
+156     log               2             0             0
+4097    pipe              2             0             0
+$ [PULSE_DONE]
+[DEMO STEP 5/5] Kiem chung an toan dong thoi & tran bang (LS06, LS08) (timeout=35s)...
+locktest ls06
+
+[PASS] LS06: 150 concurrent snapshots verified with 0 corruptions
+$ locktest ls08
+[PASS] LS08: Overflow safe (cap=192, dropped=0->6) and slot reused (id=5341)
+$ 
+========================================
+[DEMO SUMMARY]
+  - Boot xv6                        : PASS (0.63s)
+  - Step 1 (info + reset)           : PASS (0.13s)
+  - Step 2 (contention + ranking)   : PASS (4.57s)
+  - Step 3 (usertests contention)   : PASS (31.25s)
+  - Step 4 (live lockstat delta 1)  : PASS (4.18s)
+  - Step 5 (LS06 + LS08)            : PASS (0.30s)
+[SUMMARY] Demo tu dong (CPUS=4): 5/5 STEPS PASS
+========================================

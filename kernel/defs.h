@@ -10,7 +10,6 @@ struct spinlock;
 struct sleeplock;
 struct stat;
 struct superblock;
-void            printf(char*, ...);
 
 // bio.c
 void            binit(void);

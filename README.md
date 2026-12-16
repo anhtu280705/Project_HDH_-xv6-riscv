@@ -6,7 +6,7 @@ Dự án bổ sung ba hệ thống con cốt lõi vào nhân xv6 mà vẫn giữ
 
 1. **Frame-pointer Backtrace & Embedded Symbol Table (`bttest`, `panic_test`)**: Duyệt ngăn xếp bằng thanh ghi `s0`, nhúng bảng symbol `.ksym` qua quy trình link 2 lượt (0 drift), in tên hàm ngay khi `panic()` và đối chiếu khớp `addr2line`.
 2. **Timer-driven Sampling Profiler (`kprof`)**: Lấy mẫu PC trong ngắt timer bằng vùng đệm per-CPU lock-free ($O(1)$), hỗ trợ dừng tĩnh (quiescent stop), phân tách kernel/user PC và giải mã tên hàm kernel.
-3. **Spinlock Acquisition & Contention Statistics (`lockstat`)**: Theo dõi `acquisitions`, `contended_acquisitions` và `failed_attempts` trên từng spinlock với seqlock lock-free cho luồng đọc và cơ chế reset baseline-delta.
+3. **Spinlock Acquisition & Contention Statistics (`lockstat`)**: Theo dõi `acquisitions`, `contended_acquisitions` và `failed_attempts` trên từng spinlock với seqlock lock-free cho luồng đọc, xuất bảng chuẩn/`--raw` và cơ chế reset baseline-delta.
 
 ---
 
@@ -16,7 +16,7 @@ Dự án bổ sung ba hệ thống con cốt lõi vào nhân xv6 mà vẫn giữ
 +-----------------------------------------------------------------------------+
 |                                 USER SPACE                                  |
 |  bttest / panic_test        kprof (top | fn | dump)      lockstat (info |   |
-|  (Kiểm thử backtrace)       (Thống kê hot spot PC)       delta | reset)     |
+|  (Kiểm thử backtrace)       (Thống kê hot spot PC)       delta | --raw)     |
 +-----------+---------------------------+--------------------------+----------+
             | SYS_bttest (23)           | SYS_kprof (26)           | SYS_lockstat_ctl (25)
             | SYS_panic_test (24)       |                          | SYS_lockstat (27)
@@ -52,14 +52,16 @@ Dự án bổ sung ba hệ thống con cốt lõi vào nhân xv6 mà vẫn giữ
 ```text
 .
 ├── .github/workflows/       # CI GitHub Actions (build, fmt, usertests, lockstat_ci)
-├── docs/                    # Tài liệu kỹ thuật, handoff, kế hoạch, nhật ký và hướng dẫn bảo vệ
-├── kernel/                  # Mã nguồn nhân xv6 + backtrace.c, ksym.c, kprof.c, spinlock.c
+├── docs/                    # Tài liệu kỹ thuật (design.md, api.md, kprof.md, backtrace-week7.md), handoff, kế hoạch và hướng dẫn bảo vệ
+├── kernel/                  # Mã nguồn nhân xv6 + backtrace.c, ksym.c, kprof.c, spinlock.c, pipe.c, console.c
 ├── mkfs/                    # Công cụ tạo ảnh đĩa fs.img của xv6
 ├── results/                 # Dữ liệu thực nghiệm tổ chức theo module:
 │   ├── backtrace/           #   Logs baseline/final clean build & symbol verifier
 │   ├── kprof/               #   runs/, stress/ (20 lượt, 300/300 PASS), bench/ (raw & summary)
 │   ├── lockstat/            #   stress/ (CPUS=1 & CPUS=4), bench/ (overhead_report.md)
-│   └── integration/         #   Logs kiểm chứng tích hợp IN01, usertests, grind trên main
+│   ├── integration/         #   Logs kiểm chứng tích hợp IN01, usertests, grind trên main
+│   ├── week8/               #   Logs đóng băng Tuần 8 lockstat (usertests_lockstat.log, SHA256SUMS, báo cáo)
+│   └── week9/               #   Báo cáo, kịch bản demo, Q&A và dry-run log lockstat Tuần 9
 ├── scripts/                 # Automation, host test runner (test_runner.sh/.py) & benchmark
 ├── tools/                   # Quy trình 2-pass symbol table (gen_ksym.py, verify_ksym.py)
 ├── user/                    # Công cụ & test user space (bttest, panic_test, kprof, kproftest, kbench, lockstat, locktest)
@@ -75,7 +77,7 @@ Dự án bổ sung ba hệ thống con cốt lõi vào nhân xv6 mà vẫn giữ
 Trên Ubuntu / Debian:
 - RISC-V toolchain: `gcc-riscv64-linux-gnu`, `binutils-riscv64-linux-gnu` (hoặc `riscv64-unknown-elf-gcc`)
 - Trình giả lập: `qemu-system-riscv64` (>= 7.2)
-- Công cụ hỗ trợ: `python3`, `clang-format`, `bc`, `make`
+- Công cụ hỗ trợ: `python3`, `clang-format`, `bc`, `perl`, `make`
 
 ### Biên dịch và khởi động QEMU
 
@@ -89,7 +91,7 @@ make CPUS=4 qemu
 ```
 
 Các cờ cấu hình build tùy chọn:
-- `LOCKSTAT=0`: Biên dịch tắt toàn bộ instrumentation spinlock (`-DLOCKSTAT_NO_INST`) để đo baseline chuẩn.
+- `LOCKSTAT=0`: Biên dịch với `-DLOCKSTAT_NO_INST` để loại bỏ toàn bộ mã đo và registry trong `kernel/spinlock.c` (`acquire()`, `initlock()`, `unregister_lock()`, `printalllockstat()`) trong khi giữ nguyên bố cục `struct spinlock` ở `kernel/spinlock.h` (dùng làm *Compile Baseline*). Khi chuyển lại bản mặc định `LOCKSTAT=1`, cần chạy `make clean && make fs.img`.
 - `KPROF_TEST=0`: Loại bỏ test hooks nội bộ (`KPROF_CMD_TEST_SPIN`, `KPROF_CMD_TEST_SETCAP`) khỏi kernel.
 
 ---
@@ -119,15 +121,30 @@ $ kprof reset       # Xóa dữ liệu (chỉ hợp lệ khi profiler đã stop)
 *(Ghi chú: Mẫu thu ở user mode luôn gắn `pid` và giữ nhãn `<user>`, tuyệt đối không giải mã nhầm bằng bảng symbol của kernel.)*
 
 ### 3. Spinlock Statistics (`lockstat`)
+
+Các lệnh hỗ trợ trong shell xv6:
+
+| Lệnh | Mô tả |
+|---|---|
+| `lockstat` | Snapshot toàn bộ lock có `acquisitions > 0` từ mốc baseline gần nhất, sắp xếp giảm dần theo `CONTENDED` (tie-break theo `FAILED_SPINS`) |
+| `lockstat --sort=acquires` | Sắp xếp giảm dần theo số lượt `ACQUIRES` |
+| `lockstat --sort=contended` | Tương đương `lockstat` mặc định |
+| `lockstat --raw` | Xuất bảng máy đọc ổn định phân tách bằng TAB (`ID\tNAME\tACQUIRES\tCONTENDED\tFAILED_SPINS`), hỗ trợ kết hợp `--raw --sort=acquires` |
+| `lockstat info` | In trạng thái registry: `active`, `capacity` (192), `dropped` và cờ `enabled` |
+| `lockstat reset` | Đặt lại baseline về 0 logic cho các lượt đo tiếp theo (baseline-delta an toàn đồng thời) |
+| `lockstat delta [giây] [--raw]` | Đo biến thiên counter trong khoảng `giây * 10` ticks (mặc định 1 giây = 10 ticks) mà không cần `reset` |
+| `lockstat enable` (hoặc `on`) | Bật ghi nhận counters lúc runtime |
+| `lockstat disable` (hoặc `off`) | Tạm dừng ghi nhận counters lúc runtime |
+| `Ctrl-L` (trong QEMU console) | Gọi `printalllockstat()` trực tiếp từ interrupt console để in nhanh các lock chính |
+
+Ví dụ demo nhanh và demo lock contention trên `usertests`:
 ```sh
-$ lockstat reset              # Đặt lại mốc baseline-delta về 0
+$ lockstat reset
 $ locktest contention --cpus=4
-$ lockstat                    # Sắp xếp mặc định theo mức độ tranh chấp (contended, failed_spins)
-$ lockstat --sort=acquires    # Sắp xếp theo số lần giữ lock thành công
-$ lockstat info               # Xem số lock đang đăng ký, capacity (192) và overflow
-$ lockstat delta 1            # Đo chênh lệch tranh chấp trong khoảng 1 giây
+$ lockstat --sort=acquires
+$ lockstat
 ```
-Demo lock contention trên bộ kiểm thử chuẩn của xv6:
+Demo lock contention trên bộ kiểm thử chuẩn của xv6 (bản log đầy đủ với `usertests -q` lưu tại [results/week8/usertests_lockstat.log](results/week8/usertests_lockstat.log)):
 ```sh
 $ lockstat reset
 $ usertests -q
@@ -142,8 +159,21 @@ $ lockstat
 |---|---|---|
 | Code style & ELF `.ksym` | `make fmt && git diff --exit-code && make test-ksym` | `211 symbols` (0 drift), **12/12 checks PASS** |
 | Sampling Profiler suite | `python3 scripts/run_kprof_tests.py --cpus 4 --repeat 1` | **15/15 PASS** (`CPUS=1` & `CPUS=4`); Stress 20 lượt: **300/300 PASS** |
-| Lockstat & Tích hợp `IN01` | `CPUS=4 ./scripts/test_runner.sh` | **17/17 PASS** (`CPUS=1` & `CPUS=4`), gồm `LS01`–`LS08`, CLI, Expected-Panic & `IN01` |
+| Lockstat & Tích hợp `IN01` | `CPUS=4 ./scripts/test_runner.sh` | **19/19 PASS** (`CPUS=4`, gồm `LS01`–`LS08`, CLI `--raw`, Expected-Panic & `IN01`) |
 | Hồi quy xv6 gốc | `usertests -q` / `./test-xv6.py crash` | `ALL TESTS PASSED`, crash recovery OK |
+
+### Các chế độ mở rộng của `scripts/test_runner.sh` (`lockstat`)
+```bash
+# Kịch bản demo tự động 5 bước khép kín (gồm usertests pipe1/forkfork/sharedfd & lockstat delta 1)
+./scripts/test_runner.sh --cpus 4 --demo
+
+# Stress tiêu chuẩn (10 lượt QEMU độc lập) & Long-stress 30 chu kỳ kiểm tra leak = 0
+./scripts/test_runner.sh --cpus 4 --stress 10
+./scripts/test_runner.sh --cpus 4 --long-stress --stress-iters 10 --long-cycles 3
+
+# Benchmark overhead 7 lượt/điểm (10 tổ hợp Light CPUS=1/4, Contended CPUS=4, Periodic Reader)
+./scripts/test_runner.sh --bench --bench-runs 7
+```
 
 Tóm tắt kết quả đo **Overhead** (chi tiết phương pháp và raw data xem trong báo cáo bên dưới):
 - **`kprof`** ([summary.csv](results/kprof/bench/summary.csv)): Sai lệch trung bình trên `cpu 500` và `sys 50` nằm trong khoảng `-5.9%` đến `+2.1%` (trong biên độ 1 tick = `100 ms`).
@@ -155,8 +185,10 @@ Tóm tắt kết quả đo **Overhead** (chi tiết phương pháp và raw data 
 
 - Hướng dẫn tổng hợp kiến thức, kịch bản demo & Q&A bảo vệ: [docs/presentation-guide.md](docs/presentation-guide.md)
 - Tài liệu bàn giao trạng thái final: [docs/handoff.md](docs/handoff.md)
-- Đặc tả kỹ thuật Sampling Profiler: [docs/kprof.md](docs/kprof.md)
-- Báo cáo kỹ thuật Backtrace & Symbol Verifier: [docs/backtrace-week7.md](docs/backtrace-week7.md)
+- Đặc tả kỹ thuật Backtrace & Symbol Verifier: [docs/backtrace-week7.md](docs/backtrace-week7.md)
+- Đặc tả kỹ thuật Sampling Profiler (`kprof`): [docs/kprof.md](docs/kprof.md)
+- Thiết kế nội bộ & ABI của `lockstat`: [docs/design.md](docs/design.md), [docs/api.md](docs/api.md)
+- Báo cáo, kịch bản demo & Q&A module `lockstat`: [results/week8/lockstat_report_and_qa.md](results/week8/lockstat_report_and_qa.md), [results/week9/report_lockstat_viet.md](results/week9/report_lockstat_viet.md), [results/week9/demo_script_viet.md](results/week9/demo_script_viet.md), [results/week9/qa_lockstat_viet.md](results/week9/qa_lockstat_viet.md)
 - Kế hoạch & phân công ban đầu: [docs/project-plan.md](docs/project-plan.md)
 - Nhật ký khởi tạo Tuần 1: [docs/week-01-log.md](docs/week-01-log.md)
 - Quy ước kỹ thuật & kernel invariants: [AGENTS.md](AGENTS.md)

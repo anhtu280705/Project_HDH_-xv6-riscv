@@ -17,7 +17,7 @@ jobs:
     - name: Install RISC-V Toolchain and QEMU
       run: |
         sudo apt-get update
-        sudo apt-get install -y gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu qemu-system-riscv clang-format python3
+        sudo apt-get install -y gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu qemu-system-riscv clang-format python3 bc
 
     - name: Check Code Formatting
       continue-on-error: true
@@ -25,8 +25,10 @@ jobs:
         make fmt
         git diff --exit-code
 
-    - name: Clean Build xv6
+    - name: Clean Build xv6 (LOCKSTAT=0 & LOCKSTAT=1)
       run: |
+        make clean
+        make LOCKSTAT=0 fs.img
         make clean
         make fs.img
 
@@ -54,10 +56,10 @@ jobs:
         ./scripts/test_runner.sh --cpus 4 --demo --log results/ci/demo_output.log
         cat results/ci/suite_cpus4.log results/ci/suite_cpus1.log results/ci/long_stress_cpus4.log results/ci/long_stress_cpus1.log results/ci/demo_output.log > results/ci/ci_summary.log
 
-    - name: Upload Test Results Artifact (Week 7)
+    - name: Upload Test Results Artifact (Week 8)
       if: always()
       uses: actions/upload-artifact@v4
       with:
-        name: lockstat-week7-ci-results
+        name: lockstat-week8-ci-results
         path: results/ci/
         retention-days: 14

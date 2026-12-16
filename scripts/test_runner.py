@@ -59,9 +59,57 @@ def build_xv6(f_log, clean=False, lockstat_opt=None):
     return True
 
 
-def run_test_case(name, cmd, pass_marker, f_log, expect_panic=False, timeout=25, cpus="4"):
+def validate_raw_lockstat_output(tail, sort_by="contended"):
+    lines = [ln.strip() for ln in tail.splitlines()]
+    hdr = "ID\tNAME\tACQUIRES\tCONTENDED\tFAILED_SPINS"
+    if hdr not in lines:
+        return False, "Khong thay dong header --raw"
+    start = lines.index(hdr) + 1
+    rows = []
+    for ln in lines[start:]:
+        if not ln or ln == "$":
+            break
+        parts = ln.split("\t")
+        if len(parts) != 5:
+            return False, f"Dong --raw khong du 5 cot tab-delimited: {ln!r}"
+        try:
+            lid = int(parts[0])
+            name = parts[1]
+            acq = int(parts[2])
+            cont = int(parts[3])
+            fail = int(parts[4])
+        except ValueError:
+            return False, f"Gia tri so khong hop le trong --raw: {ln!r}"
+        if lid <= 0 or not name or acq <= 0 or cont < 0 or cont > acq or fail < cont:
+            return False, f"Vi pham invariant trong --raw: {ln!r}"
+        rows.append((lid, name, acq, cont, fail))
+    if not rows:
+        return False, "Output --raw khong co ban ghi lock nao"
+    for a, b in zip(rows, rows[1:]):
+        if sort_by == "acquires":
+            if a[2] < b[2]:
+                return False, f"Thu tu --sort=acquires sai: {a[2]} < {b[2]}"
+        else:
+            if a[3] < b[3] or (a[3] == b[3] and a[4] < b[4]):
+                return False, f"Thu tu --sort=contended sai: {(a[3], a[4])} < {(b[3], b[4])}"
+    return True, ""
+
+
+def run_test_case(
+    name,
+    cmd,
+    pass_marker,
+    f_log,
+    expect_panic=False,
+    timeout=25,
+    cpus="4",
+    raw_marker_fn=None,
+    validator_fn=None,
+):
+    cmds = list(cmd) if isinstance(cmd, (list, tuple)) else [cmd]
+    cmd_display = "; ".join(cmds)
     log_print(
-        f"[RUNNER] Dang chay '{name}' (cmd='{cmd}', expect_panic={expect_panic}, CPUS={cpus})...",
+        f"[RUNNER] Dang chay '{name}' (cmd='{cmd_display}', expect_panic={expect_panic}, CPUS={cpus})...",
         f_log,
     )
     make_cmd = ["make", "qemu", f"CPUS={cpus}"]
@@ -73,8 +121,10 @@ def run_test_case(name, cmd, pass_marker, f_log, expect_panic=False, timeout=25,
         preexec_fn=os.setsid,
     )
     output = b""
-    cmd_sent = False
+    cmd_idx = 0
     post_cmd_idx = 0
+    raw_post_cmd_idx = 0
+    last_sent_raw_idx = 0
     start_time = time.time()
     elapsed = 0.0
 
@@ -86,17 +136,26 @@ def run_test_case(name, cmd, pass_marker, f_log, expect_panic=False, timeout=25,
                 if not chunk:
                     break
                 output += chunk
-                clean = output.decode("utf-8", errors="ignore").replace("$ ", "")
+                raw_text = output.decode("utf-8", errors="ignore")
+                clean = raw_text.replace("$ ", "")
 
-                if not cmd_sent and "init: starting sh" in clean:
+                if cmd_idx == 0 and "init: starting sh" in clean:
                     time.sleep(0.15)
                     post_cmd_idx = len(clean)
-                    proc.stdin.write((cmd + "\n").encode("utf-8"))
+                    raw_post_cmd_idx = len(raw_text)
+                    last_sent_raw_idx = len(raw_text)
+                    proc.stdin.write((cmds[0] + "\n").encode("utf-8"))
                     proc.stdin.flush()
-                    cmd_sent = True
+                    cmd_idx = 1
+                elif cmd_idx > 0 and cmd_idx < len(cmds) and "\n$ " in raw_text[last_sent_raw_idx:]:
+                    last_sent_raw_idx = len(raw_text)
+                    proc.stdin.write((cmds[cmd_idx] + "\n").encode("utf-8"))
+                    proc.stdin.flush()
+                    cmd_idx += 1
 
-                if cmd_sent:
+                if cmd_idx > 0:
                     tail = clean[post_cmd_idx:]
+                    raw_tail = raw_text[raw_post_cmd_idx:]
                     if not expect_panic:
                         if "panic:" in tail or "[FAIL]" in tail:
                             elapsed = time.time() - start_time
@@ -106,20 +165,27 @@ def run_test_case(name, cmd, pass_marker, f_log, expect_panic=False, timeout=25,
                             )
                             return False, clean, elapsed
 
-                    if pass_marker in tail:
-                        elapsed = time.time() - start_time
-                        if expect_panic:
-                            log_print(
-                                f"   -> [PASS] {name}: Bat duoc expected panic & tu dong reboot QEMU ({elapsed:.2f}s)",
-                                f_log,
-                            )
-                        else:
-                            log_print(f"   -> [PASS] {name} ({elapsed:.2f}s)", f_log)
-                        return True, clean, elapsed
+                    if cmd_idx == len(cmds):
+                        matched = raw_marker_fn(raw_tail) if raw_marker_fn else (pass_marker in tail)
+                        if matched:
+                            elapsed = time.time() - start_time
+                            if validator_fn:
+                                ok_val, err_msg = validator_fn(raw_tail)
+                                if not ok_val:
+                                    log_print(f"   -> [FAIL] {name}: {err_msg} ({elapsed:.2f}s)", f_log)
+                                    return False, clean, elapsed
+                            if expect_panic:
+                                log_print(
+                                    f"   -> [PASS] {name}: Bat duoc expected panic & tu dong reboot QEMU ({elapsed:.2f}s)",
+                                    f_log,
+                                )
+                            else:
+                                log_print(f"   -> [PASS] {name} ({elapsed:.2f}s)", f_log)
+                            return True, clean, elapsed
 
         elapsed = time.time() - start_time
         clean = output.decode("utf-8", errors="ignore").replace("$ ", "")
-        tail = clean[post_cmd_idx:] if cmd_sent else clean
+        tail = clean[post_cmd_idx:] if cmd_idx > 0 else clean
         if expect_panic and ("panic:" in tail or "init exiting" in tail):
             log_print(
                 f"   -> [PASS] {name}: Bat duoc expected panic & tu dong reboot QEMU ({elapsed:.2f}s)",
@@ -133,30 +199,89 @@ def run_test_case(name, cmd, pass_marker, f_log, expect_panic=False, timeout=25,
         kill_proc_group(proc)
 
 
+def _prompt_after(marker):
+    def _chk(raw_tail):
+        pos = raw_tail.find(marker)
+        return pos >= 0 and "$ " in raw_tail[pos + len(marker):]
+    return _chk
+
+
+def _in01_complete(raw_tail):
+    pos = raw_tail.find("CONTENTION_TEST: [PASS]")
+    if pos < 0:
+        return False
+    after_cont = raw_tail[pos:]
+    m = re.search(r"(?m)^IN01_DONE\r?$", after_cont)
+    if not m:
+        return False
+    return "$ " in after_cont[m.end():]
+
+
+def validate_in01_output(raw_tail):
+    if "CONTENTION_TEST: [PASS]" not in raw_tail:
+        return False, "Khong thay CONTENTION_TEST: [PASS]"
+    if "backtrace_validation_test: PASS" not in raw_tail or "ksym_test: PASS" not in raw_tail:
+        return False, "bttest khong dat PASS (backtrace_validation_test / ksym_test)"
+    if "FAILED_SPINS" not in raw_tail:
+        return False, "Khong thay bang lockstat trong IN01"
+    if "kprof: unknown command" in raw_tail:
+        return False, "kprof gap lenh khong hop le"
+    return True, ""
+
+
 def run_suite(cpus, f_log):
     cpu_flag = "--cpus=1" if str(cpus) == "1" else "--cpus=4"
+    # Tuple: (name, cmd, pass_marker, expect_panic, timeout, raw_marker_fn, validator_fn)
     test_suite = [
-        ("BOUNDARY: Syscall & Buffer Checks", "locktest boundary", "BOUNDARY_TEST: [PASS]", False, 20),
-        ("LS01: Controlled Acquisitions", "locktest ls01", "[PASS] LS01:", False, 20),
-        ("LS02: Uncontended Workload", "locktest ls02", "[PASS] LS02:", False, 20),
-        ("LS03: Multi-core Contention", f"locktest ls03 {cpu_flag}", "[PASS] LS03:", False, 30),
-        ("LS04: Metric Invariants", "locktest ls04", "[PASS] LS04:", False, 25),
-        ("LS05: Duplicate Names & Unique IDs", "locktest ls05", "[PASS] LS05:", False, 25),
-        ("LS06: Concurrent Snapshot Consistency", "locktest ls06", "[PASS] LS06:", False, 30),
-        ("LS07: Reset & Baseline-Delta Semantics", "locktest ls07", "[PASS] LS07:", False, 30),
-        ("LS08: Registry Capacity & Slot Reuse", "locktest ls08", "[PASS] LS08:", False, 30),
-        ("Contention Demo", f"locktest contention {cpu_flag}", "CONTENTION_TEST: [PASS]", False, 30),
-        ("CLI: lockstat", "lockstat", "FAILED_SPINS", False, 15),
-        ("CLI: lockstat --sort=acquires", "lockstat --sort=acquires", "FAILED_SPINS", False, 15),
-        ("CLI: lockstat info", "lockstat info", "lockstat registry:", False, 15),
-        ("CLI: lockstat reset", "lockstat reset", "lockstat: counters reset to 0", False, 15),
-        ("CLI: lockstat delta 1", "lockstat delta 1", "=== LOCKSTAT DELTA", False, 20),
-        ("Expected-Panic Reboot Check", "echo SIMULATE_PANIC; kill 1", "panic: init exiting", True, 20),
+        ("BOUNDARY: Syscall & Buffer Checks", "locktest boundary", "BOUNDARY_TEST: [PASS]", False, 20, None, None),
+        ("LS01: Controlled Acquisitions", "locktest ls01", "[PASS] LS01:", False, 20, None, None),
+        ("LS02: Uncontended Workload", "locktest ls02", "[PASS] LS02:", False, 20, None, None),
+        ("LS03: Multi-core Contention", f"locktest ls03 {cpu_flag}", "[PASS] LS03:", False, 30, None, None),
+        ("LS04: Metric Invariants", "locktest ls04", "[PASS] LS04:", False, 25, None, None),
+        ("LS05: Duplicate Names & Unique IDs", "locktest ls05", "[PASS] LS05:", False, 25, None, None),
+        ("LS06: Concurrent Snapshot Consistency", "locktest ls06", "[PASS] LS06:", False, 30, None, None),
+        ("LS07: Reset & Baseline-Delta Semantics", "locktest ls07", "[PASS] LS07:", False, 30, None, None),
+        ("LS08: Registry Capacity & Slot Reuse", "locktest ls08", "[PASS] LS08:", False, 30, None, None),
+        ("Contention Demo", f"locktest contention {cpu_flag}", "CONTENTION_TEST: [PASS]", False, 30, None, None),
+        ("CLI: lockstat", "lockstat", "FAILED_SPINS", False, 15, None, None),
+        ("CLI: lockstat --sort=acquires", "lockstat --sort=acquires", "FAILED_SPINS", False, 15, None, None),
+        (
+            "CLI: lockstat --raw",
+            "lockstat --raw",
+            "",
+            False,
+            15,
+            _prompt_after("ID\tNAME\tACQUIRES\tCONTENDED\tFAILED_SPINS"),
+            lambda rt: validate_raw_lockstat_output(rt, "contended"),
+        ),
+        (
+            "CLI: lockstat --raw --sort=acquires",
+            "lockstat --raw --sort=acquires",
+            "",
+            False,
+            15,
+            _prompt_after("ID\tNAME\tACQUIRES\tCONTENDED\tFAILED_SPINS"),
+            lambda rt: validate_raw_lockstat_output(rt, "acquires"),
+        ),
+        ("CLI: lockstat info", "lockstat info", "lockstat registry:", False, 15, None, None),
+        ("CLI: lockstat reset", "lockstat reset", "lockstat: counters reset to 0", False, 15, None, None),
+        ("CLI: lockstat delta 1", "lockstat delta 1", "=== LOCKSTAT DELTA", False, 20, None, None),
+        ("Expected-Panic Reboot Check", "echo SIMULATE_PANIC; kill 1", "panic: init exiting", True, 20, None, None),
     ]
 
     passed = 0
-    for name, cmd, marker, exp_panic, t_out in test_suite:
-        ok, log, _ = run_test_case(name, cmd, marker, f_log, exp_panic, t_out, cpus=cpus)
+    for name, cmd, marker, exp_panic, t_out, raw_fn, val_fn in test_suite:
+        ok, log, _ = run_test_case(
+            name,
+            cmd,
+            marker,
+            f_log,
+            exp_panic,
+            t_out,
+            cpus=cpus,
+            raw_marker_fn=raw_fn,
+            validator_fn=val_fn,
+        )
         if ok:
             passed += 1
         else:
@@ -167,8 +292,12 @@ def run_suite(cpus, f_log):
     total = len(test_suite)
 
     # IN01 Integration Hook (kprof + lockstat + backtrace)
+    # Split across two shell lines to stay well under xv6 sh's 100-byte line buffer.
     if detect_kprof():
-        in01_cmd = f"kprof start; lockstat reset; locktest contention {cpu_flag}; kprof stop; kprof top; lockstat; bttest"
+        in01_cmd = [
+            f"kprof start; lockstat reset; locktest contention {cpu_flag}; kprof stop",
+            "kprof top; lockstat; bttest; echo IN01_DONE",
+        ]
         ok, log, _ = run_test_case(
             "IN01: Integration kprof + lockstat + backtrace",
             in01_cmd,
@@ -177,6 +306,8 @@ def run_suite(cpus, f_log):
             False,
             35,
             cpus=cpus,
+            raw_marker_fn=_in01_complete,
+            validator_fn=validate_in01_output,
         )
         total += 1
         if ok:
@@ -187,7 +318,7 @@ def run_suite(cpus, f_log):
             log_print("--------------------\n", f_log)
     else:
         log_print(
-            "[SKIP] IN01: Module kprof chua co tren nhanh/main (hook san sang trong test_runner.py)",
+            "[SKIP] IN01: Module kprof chua co tren nhanh/main (hook san sang trong scripts/test_runner.py)",
             f_log,
         )
 
@@ -659,7 +790,7 @@ def run_demo(cpus, f_log):
                     f_log.write(text)
                     f_log.flush()
                 seg = raw[cursor:]
-                if "panic:" in seg or "[FAIL]" in seg:
+                if "panic:" in seg or "[FAIL]" in seg or "FAILED --" in seg:
                     raise RuntimeError(f"{step_name}: Phat hien panic/[FAIL] trong QEMU")
                 if check_fn(seg):
                     return time.time() - t0
@@ -684,14 +815,14 @@ def run_demo(cpus, f_log):
         step_times.append(("Boot xv6", dt_boot))
         time.sleep(0.1)
 
-        log_print("\n[DEMO STEP 1/4] Kiem tra trang thai registry & reset (timeout=15s)...", f_log)
+        log_print("\n[DEMO STEP 1/5] Kiem tra trang thai registry & reset (timeout=15s)...", f_log)
         send_cmd("lockstat info")
         dt1a = wait_for("Step 1a: lockstat info", 15, marker_then_prompt("lockstat registry:"))
         send_cmd("lockstat reset")
         dt1b = wait_for("Step 1b: lockstat reset", 15, marker_then_prompt("lockstat: counters reset to 0"))
         step_times.append(("Step 1 (info + reset)", dt1a + dt1b))
 
-        log_print("\n[DEMO STEP 2/4] Chay workload tranh chap & xep hang lock nong (timeout=25s)...", f_log)
+        log_print("\n[DEMO STEP 2/5] Chay workload tranh chap & xep hang lock nong (timeout=25s)...", f_log)
         cpu_flag = "--cpus=1" if str(cpus) == "1" else "--cpus=4"
         send_cmd(f"locktest contention {cpu_flag}")
         dt2a = wait_for("Step 2a: locktest contention", 25, marker_then_prompt("CONTENTION_TEST: [PASS]"))
@@ -701,10 +832,28 @@ def run_demo(cpus, f_log):
         dt2c = wait_for("Step 2c: lockstat (sort contended)", 15, marker_then_prompt("FAILED_SPINS"))
         step_times.append(("Step 2 (contention + ranking)", dt2a + dt2b + dt2c))
 
-        log_print("\n[DEMO STEP 3/4] Do bien thien thoi gian thuc voi lockstat delta 1 (timeout=25s)...", f_log)
+        log_print(
+            "\n[DEMO STEP 3/5] Demo lock contention khi chay usertests (pipe1, forkfork, sharedfd) (timeout=90s)...",
+            f_log,
+        )
+        send_cmd("lockstat reset")
+        dt3a = wait_for("Step 3a: lockstat reset", 15, marker_then_prompt("lockstat: counters reset to 0"))
+        send_cmd("usertests pipe1; usertests forkfork; usertests sharedfd")
+        dt3b = wait_for(
+            "Step 3b: usertests subset",
+            90,
+            lambda seg: seg.count("ALL TESTS PASSED") >= 3 and "$ " in seg[seg.rfind("ALL TESTS PASSED"):],
+        )
+        send_cmd("lockstat --sort=acquires")
+        dt3c = wait_for("Step 3c: usertests lockstat --sort=acquires", 15, marker_then_prompt("FAILED_SPINS"))
+        send_cmd("lockstat")
+        dt3d = wait_for("Step 3d: usertests lockstat (sort contended)", 15, marker_then_prompt("FAILED_SPINS"))
+        step_times.append(("Step 3 (usertests contention)", dt3a + dt3b + dt3c + dt3d))
+
+        log_print("\n[DEMO STEP 4/5] Do bien thien thoi gian thuc voi lockstat delta 1 (timeout=25s)...", f_log)
         send_cmd("locktest pulse 12 30 &; lockstat delta 1")
-        dt3 = wait_for(
-            "Step 3: lockstat delta 1",
+        dt4 = wait_for(
+            "Step 4: lockstat delta 1",
             25,
             lambda seg: (
                 "=== LOCKSTAT DELTA" in seg
@@ -712,20 +861,20 @@ def run_demo(cpus, f_log):
                 and "[PULSE_DONE]" in seg
             ),
         )
-        step_times.append(("Step 3 (live lockstat delta 1)", dt3))
+        step_times.append(("Step 4 (live lockstat delta 1)", dt4))
 
-        log_print("\n[DEMO STEP 4/4] Kiem chung an toan dong thoi & tran bang (LS06, LS08) (timeout=35s)...", f_log)
+        log_print("\n[DEMO STEP 5/5] Kiem chung an toan dong thoi & tran bang (LS06, LS08) (timeout=35s)...", f_log)
         send_cmd("locktest ls06")
-        dt4a = wait_for("Step 4a: LS06", 35, marker_then_prompt("[PASS] LS06:"))
+        dt5a = wait_for("Step 5a: LS06", 35, marker_then_prompt("[PASS] LS06:"))
         send_cmd("locktest ls08")
-        dt4b = wait_for("Step 4b: LS08", 35, marker_then_prompt("[PASS] LS08:"))
-        step_times.append(("Step 4 (LS06 + LS08)", dt4a + dt4b))
+        dt5b = wait_for("Step 5b: LS08", 35, marker_then_prompt("[PASS] LS08:"))
+        step_times.append(("Step 5 (LS06 + LS08)", dt5a + dt5b))
 
         log_print("\n========================================", f_log)
         log_print("[DEMO SUMMARY]", f_log)
         for label, dt in step_times:
             log_print(f"  - {label:<32}: PASS ({dt:.2f}s)", f_log)
-        log_print(f"[SUMMARY] Demo tu dong (CPUS={cpus}): 4/4 STEPS PASS", f_log)
+        log_print(f"[SUMMARY] Demo tu dong (CPUS={cpus}): 5/5 STEPS PASS", f_log)
         log_print("========================================", f_log)
         return True
     except Exception as exc:

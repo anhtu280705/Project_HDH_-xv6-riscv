@@ -1,0 +1,71 @@
+Namespace(testrex='crash', q=False)
+Test recovery of log
+make: 'kernel/kernel' is up to date.
+mkfs/mkfs fs.img README user/_cat user/_echo user/_forktest user/_grep user/_init user/_kill user/_ln user/_ls user/_mkdir user/_rm user/_sh user/_stressfs user/_usertests user/_grind user/_wc user/_zombie user/_logstress user/_forphan user/_dorphan user/_sync user/_locktest user/_lockstat 
+nmeta 47 (boot, super, log blocks 31, inode blocks 13, bitmap blocks 1) blocks 1953 total 2000
+balloc: first 1134 blocks have been allocated
+balloc: write bitmap block at sector 46
+your 131072x1 screen size is bogus. expect trouble
+kill 6071
+log attempt  1
+make: 'kernel/kernel' is up to date.
+mkfs/mkfs fs.img README user/_cat user/_echo user/_forktest user/_grep user/_init user/_kill user/_ln user/_ls user/_mkdir user/_rm user/_sh user/_stressfs user/_usertests user/_grind user/_wc user/_zombie user/_logstress user/_forphan user/_dorphan user/_sync user/_locktest user/_lockstat 
+nmeta 47 (boot, super, log blocks 31, inode blocks 13, bitmap blocks 1) blocks 1953 total 2000
+balloc: first 1134 blocks have been allocated
+balloc: write bitmap block at sector 46
+your 131072x1 screen size is bogus. expect trouble
+kill 6187
+log attempt  2
+make: 'kernel/kernel' is up to date.
+mkfs/mkfs fs.img README user/_cat user/_echo user/_forktest user/_grep user/_init user/_kill user/_ln user/_ls user/_mkdir user/_rm user/_sh user/_stressfs user/_usertests user/_grind user/_wc user/_zombie user/_logstress user/_forphan user/_dorphan user/_sync user/_locktest user/_lockstat 
+nmeta 47 (boot, super, log blocks 31, inode blocks 13, bitmap blocks 1) blocks 1953 total 2000
+balloc: first 1134 blocks have been allocated
+balloc: write bitmap block at sector 46
+your 131072x1 screen size is bogus. expect trouble
+kill 6300
+log attempt  3
+make: 'kernel/kernel' is up to date.
+mkfs/mkfs fs.img README user/_cat user/_echo user/_forktest user/_grep user/_init user/_kill user/_ln user/_ls user/_mkdir user/_rm user/_sh user/_stressfs user/_usertests user/_grind user/_wc user/_zombie user/_logstress user/_forphan user/_dorphan user/_sync user/_locktest user/_lockstat 
+nmeta 47 (boot, super, log blocks 31, inode blocks 13, bitmap blocks 1) blocks 1953 total 2000
+balloc: first 1134 blocks have been allocated
+balloc: write bitmap block at sector 46
+your 131072x1 screen size is bogus. expect trouble
+kill 6413
+recovering tail 0 dst 1239
+recovering tail 1 dst 46
+recovering tail 2 dst 1237
+recovering tail 3 dst 1240
+recovering tail 4 dst 1221
+recovering tail 5 dst 1241
+recovering tail 6 dst 1192
+recovering tail 7 dst 1242
+recovering tail 8 dst 1243
+recovering tail 9 dst 34
+recovering tail 10 dst 1244
+recovering tail 11 dst 1245
+recovering tail 12 dst 1246
+recovering tail 13 dst 1247
+f5             2 31 8000
+OK
+Test recovery of an orphaned file
+make: 'kernel/kernel' is up to date.
+mkfs/mkfs fs.img README user/_cat user/_echo user/_forktest user/_grep user/_init user/_kill user/_ln user/_ls user/_mkdir user/_rm user/_sh user/_stressfs user/_usertests user/_grind user/_wc user/_zombie user/_logstress user/_forphan user/_dorphan user/_sync user/_locktest user/_lockstat 
+nmeta 47 (boot, super, log blocks 31, inode blocks 13, bitmap blocks 1) blocks 1953 total 2000
+balloc: first 1134 blocks have been allocated
+balloc: write bitmap block at sector 46
+wait for kill and reclaim 26
+your 131072x1 screen size is bogus. expect trouble
+kill 6527
+ireclaim: orphaned inode 26
+OK
+Test recovery of an orphaned file
+make: 'kernel/kernel' is up to date.
+mkfs/mkfs fs.img README user/_cat user/_echo user/_forktest user/_grep user/_init user/_kill user/_ln user/_ls user/_mkdir user/_rm user/_sh user/_stressfs user/_usertests user/_grind user/_wc user/_zombie user/_logstress user/_forphan user/_dorphan user/_sync user/_locktest user/_lockstat 
+nmeta 47 (boot, super, log blocks 31, inode blocks 13, bitmap blocks 1) blocks 1953 total 2000
+balloc: first 1134 blocks have been allocated
+balloc: write bitmap block at sector 46
+wait for kill and reclaim
+your 131072x1 screen size is bogus. expect trouble
+kill 6637
+ireclaim: orphaned inode 26
+OK

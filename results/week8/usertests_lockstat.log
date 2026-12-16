@@ -1,0 +1,619 @@
+# CPUS=4 usertests -q + lockstat run (boot=1.80s, reset=0.03s, usertests-q=127.73s, sort_acq=2.35s, sort_cont=2.42s)
+riscv64-linux-gnu-gcc -march=rv64gc -g -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -c -o kernel/entry.o kernel/entry.S
+riscv64-linux-gnu-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/start.o kernel/start.c
+riscv64-linux-gnu-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/console.o kernel/console.c
+riscv64-linux-gnu-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/printk.o kernel/printk.c
+riscv64-linux-gnu-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/uart.o kernel/uart.c
+riscv64-linux-gnu-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/kalloc.o kernel/kalloc.c
+riscv64-linux-gnu-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/spinlock.o kernel/spinlock.c
+riscv64-linux-gnu-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/string.o kernel/string.c
+riscv64-linux-gnu-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/main.o kernel/main.c
+riscv64-linux-gnu-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/vm.o kernel/vm.c
+riscv64-linux-gnu-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/proc.o kernel/proc.c
+riscv64-linux-gnu-gcc -march=rv64gc -g -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -c -o kernel/swtch.o kernel/swtch.S
+riscv64-linux-gnu-gcc -march=rv64gc -g -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -c -o kernel/trampoline.o kernel/trampoline.S
+riscv64-linux-gnu-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/trap.o kernel/trap.c
+riscv64-linux-gnu-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/syscall.o kernel/syscall.c
+riscv64-linux-gnu-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/sysproc.o kernel/sysproc.c
+riscv64-linux-gnu-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/bio.o kernel/bio.c
+riscv64-linux-gnu-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/fs.o kernel/fs.c
+riscv64-linux-gnu-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/log.o kernel/log.c
+riscv64-linux-gnu-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/sleeplock.o kernel/sleeplock.c
+riscv64-linux-gnu-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/file.o kernel/file.c
+riscv64-linux-gnu-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/pipe.o kernel/pipe.c
+riscv64-linux-gnu-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/exec.o kernel/exec.c
+riscv64-linux-gnu-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/sysfile.o kernel/sysfile.c
+riscv64-linux-gnu-gcc -march=rv64gc -g -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -c -o kernel/kernelvec.o kernel/kernelvec.S
+riscv64-linux-gnu-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/plic.o kernel/plic.c
+riscv64-linux-gnu-gcc -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2 -ffile-prefix-map=/home/nguyentuanviet20233713/xv6-riscv=. -march=rv64gc -std=gnu99 -MD -mcmodel=medany -ffreestanding -fno-common -nostdlib -fno-builtin-strncpy -fno-builtin-strncmp -fno-builtin-strlen -fno-builtin-memset -fno-builtin-memmove -fno-builtin-memcmp -fno-builtin-log -fno-builtin-bzero -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin-putc -fno-builtin-free -fno-builtin-memcpy -Wno-main -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf -I. -fno-stack-protector -fno-pie -no-pie   -c -o kernel/virtio_disk.o kernel/virtio_disk.c
+riscv64-linux-gnu-ld -z max-page-size=4096 -T kernel/kernel.ld -o kernel/kernel kernel/entry.o kernel/start.o kernel/console.o kernel/printk.o kernel/uart.o kernel/kalloc.o kernel/spinlock.o kernel/string.o kernel/main.o kernel/vm.o kernel/proc.o kernel/swtch.o kernel/trampoline.o kernel/trap.o kernel/syscall.o kernel/sysproc.o kernel/bio.o kernel/fs.o kernel/log.o kernel/sleeplock.o kernel/file.o kernel/pipe.o kernel/exec.o kernel/sysfile.o kernel/kernelvec.o kernel/plic.o kernel/virtio_disk.o 
+riscv64-linux-gnu-objdump -S kernel/kernel > kernel/kernel.asm
+riscv64-linux-gnu-objdump -t kernel/kernel | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$/d' > kernel/kernel.sym
+qemu-system-riscv64 -machine virt -bios none -kernel kernel/kernel -m 128M -smp 4 -nographic -global virtio-mmio.force-legacy=false -drive file=fs.img,if=none,format=raw,id=x0 -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
+
+xv6 kernel is booting
+
+hart 2 starting
+hart 1 starting
+hart 3 starting
+init: starting sh
+$ lockstat reset
+lockstat: counters reset to 0
+$ usertests -q
+usertests starting
+test copyin: OK
+test copyout: OK
+test copyinstr1: OK
+test copyinstr2: OK
+test copyinstr3: OK
+test rwsbrk: OK
+test truncate1: OK
+test truncate2: OK
+test truncate3: OK
+test openiput: OK
+test exitiput: OK
+test iput: OK
+test opentest: OK
+test writetest: OK
+test writebig: OK
+test createtest: OK
+test dirtest: OK
+test exectest: OK
+test pipe1: OK
+test killstatus: OK
+test killzero: OK
+test preempt: kill... wait... OK
+test exitwait: OK
+test reparent: OK
+test twochildren: OK
+test forkfork: OK
+test forkforkfork: OK
+test reparent2: OK
+test mem: OK
+test sharedfd: OK
+test fourfiles: OK
+test createdelete: OK
+test unlinkread: OK
+test linktest: OK
+test concreate: OK
+test linkunlink: OK
+test subdir: OK
+test bigwrite: OK
+test bigfile: OK
+test fourteen: OK
+test rmdot: OK
+test dirfile: OK
+test iref: OK
+test forktest: OK
+test sbrkbasic: OK
+test sbrkmuch: OK
+test kernmem: usertrap(): unexpected scause 0xd pid=6477
+            sepc=0x1a60 stval=0x80000000
+usertrap(): unexpected scause 0xd pid=6478
+            sepc=0x1a60 stval=0x8000c350
+usertrap(): unexpected scause 0xd pid=6479
+            sepc=0x1a60 stval=0x800186a0
+usertrap(): unexpected scause 0xd pid=6480
+            sepc=0x1a60 stval=0x800249f0
+usertrap(): unexpected scause 0xd pid=6481
+            sepc=0x1a60 stval=0x80030d40
+usertrap(): unexpected scause 0xd pid=6482
+            sepc=0x1a60 stval=0x8003d090
+usertrap(): unexpected scause 0xd pid=6483
+            sepc=0x1a60 stval=0x800493e0
+usertrap(): unexpected scause 0xd pid=6484
+            sepc=0x1a60 stval=0x80055730
+usertrap(): unexpected scause 0xd pid=6485
+            sepc=0x1a60 stval=0x80061a80
+usertrap(): unexpected scause 0xd pid=6486
+            sepc=0x1a60 stval=0x8006ddd0
+usertrap(): unexpected scause 0xd pid=6487
+            sepc=0x1a60 stval=0x8007a120
+usertrap(): unexpected scause 0xd pid=6488
+            sepc=0x1a60 stval=0x80086470
+usertrap(): unexpected scause 0xd pid=6489
+            sepc=0x1a60 stval=0x800927c0
+usertrap(): unexpected scause 0xd pid=6490
+            sepc=0x1a60 stval=0x8009eb10
+usertrap(): unexpected scause 0xd pid=6491
+            sepc=0x1a60 stval=0x800aae60
+usertrap(): unexpected scause 0xd pid=6492
+            sepc=0x1a60 stval=0x800b71b0
+usertrap(): unexpected scause 0xd pid=6493
+            sepc=0x1a60 stval=0x800c3500
+usertrap(): unexpected scause 0xd pid=6494
+            sepc=0x1a60 stval=0x800cf850
+usertrap(): unexpected scause 0xd pid=6495
+            sepc=0x1a60 stval=0x800dbba0
+usertrap(): unexpected scause 0xd pid=6496
+            sepc=0x1a60 stval=0x800e7ef0
+usertrap(): unexpected scause 0xd pid=6497
+            sepc=0x1a60 stval=0x800f4240
+usertrap(): unexpected scause 0xd pid=6498
+            sepc=0x1a60 stval=0x80100590
+usertrap(): unexpected scause 0xd pid=6499
+            sepc=0x1a60 stval=0x8010c8e0
+usertrap(): unexpected scause 0xd pid=6500
+            sepc=0x1a60 stval=0x80118c30
+usertrap(): unexpected scause 0xd pid=6501
+            sepc=0x1a60 stval=0x80124f80
+usertrap(): unexpected scause 0xd pid=6502
+            sepc=0x1a60 stval=0x801312d0
+usertrap(): unexpected scause 0xd pid=6503
+            sepc=0x1a60 stval=0x8013d620
+usertrap(): unexpected scause 0xd pid=6504
+            sepc=0x1a60 stval=0x80149970
+usertrap(): unexpected scause 0xd pid=6505
+            sepc=0x1a60 stval=0x80155cc0
+usertrap(): unexpected scause 0xd pid=6506
+            sepc=0x1a60 stval=0x80162010
+usertrap(): unexpected scause 0xd pid=6507
+            sepc=0x1a60 stval=0x8016e360
+usertrap(): unexpected scause 0xd pid=6508
+            sepc=0x1a60 stval=0x8017a6b0
+usertrap(): unexpected scause 0xd pid=6509
+            sepc=0x1a60 stval=0x80186a00
+usertrap(): unexpected scause 0xd pid=6510
+            sepc=0x1a60 stval=0x80192d50
+usertrap(): unexpected scause 0xd pid=6511
+            sepc=0x1a60 stval=0x8019f0a0
+usertrap(): unexpected scause 0xd pid=6512
+            sepc=0x1a60 stval=0x801ab3f0
+usertrap(): unexpected scause 0xd pid=6513
+            sepc=0x1a60 stval=0x801b7740
+usertrap(): unexpected scause 0xd pid=6514
+            sepc=0x1a60 stval=0x801c3a90
+usertrap(): unexpected scause 0xd pid=6515
+            sepc=0x1a60 stval=0x801cfde0
+usertrap(): unexpected scause 0xd pid=6516
+            sepc=0x1a60 stval=0x801dc130
+OK
+test MAXVAplus: usertrap(): unexpected scause 0xf pid=6518
+            sepc=0x1af0 stval=0x4000000000
+usertrap(): unexpected scause 0xf pid=6519
+            sepc=0x1af0 stval=0x8000000000
+usertrap(): unexpected scause 0xf pid=6520
+            sepc=0x1af0 stval=0x10000000000
+usertrap(): unexpected scause 0xf pid=6521
+            sepc=0x1af0 stval=0x20000000000
+usertrap(): unexpected scause 0xf pid=6522
+            sepc=0x1af0 stval=0x40000000000
+usertrap(): unexpected scause 0xf pid=6523
+            sepc=0x1af0 stval=0x80000000000
+usertrap(): unexpected scause 0xf pid=6524
+            sepc=0x1af0 stval=0x100000000000
+usertrap(): unexpected scause 0xf pid=6525
+            sepc=0x1af0 stval=0x200000000000
+usertrap(): unexpected scause 0xf pid=6526
+            sepc=0x1af0 stval=0x400000000000
+usertrap(): unexpected scause 0xf pid=6527
+            sepc=0x1af0 stval=0x800000000000
+usertrap(): unexpected scause 0xf pid=6528
+            sepc=0x1af0 stval=0x1000000000000
+usertrap(): unexpected scause 0xf pid=6529
+            sepc=0x1af0 stval=0x2000000000000
+usertrap(): unexpected scause 0xf pid=6530
+            sepc=0x1af0 stval=0x4000000000000
+usertrap(): unexpected scause 0xf pid=6531
+            sepc=0x1af0 stval=0x8000000000000
+usertrap(): unexpected scause 0xf pid=6532
+            sepc=0x1af0 stval=0x10000000000000
+usertrap(): unexpected scause 0xf pid=6533
+            sepc=0x1af0 stval=0x20000000000000
+usertrap(): unexpected scause 0xf pid=6534
+            sepc=0x1af0 stval=0x40000000000000
+usertrap(): unexpected scause 0xf pid=6535
+            sepc=0x1af0 stval=0x80000000000000
+usertrap(): unexpected scause 0xf pid=6536
+            sepc=0x1af0 stval=0x100000000000000
+usertrap(): unexpected scause 0xf pid=6537
+            sepc=0x1af0 stval=0x200000000000000
+usertrap(): unexpected scause 0xf pid=6538
+            sepc=0x1af0 stval=0x400000000000000
+usertrap(): unexpected scause 0xf pid=6539
+            sepc=0x1af0 stval=0x800000000000000
+usertrap(): unexpected scause 0xf pid=6540
+            sepc=0x1af0 stval=0x1000000000000000
+usertrap(): unexpected scause 0xf pid=6541
+            sepc=0x1af0 stval=0x2000000000000000
+usertrap(): unexpected scause 0xf pid=6542
+            sepc=0x1af0 stval=0x4000000000000000
+usertrap(): unexpected scause 0xf pid=6543
+            sepc=0x1af0 stval=0x8000000000000000
+OK
+test sbrkfail: OK
+test sbrkarg: OK
+test validatetest: OK
+test bsstest: OK
+test bigargtest: OK
+test argptest: OK
+test stacktest: usertrap(): unexpected scause 0xd pid=6563
+            sepc=0x1b44 stval=0x10e80
+OK
+test nowrite: usertrap(): unexpected scause 0xf pid=6565
+            sepc=0x1bea stval=0x0
+usertrap(): unexpected scause 0xf pid=6566
+            sepc=0x1bea stval=0x80000000
+usertrap(): unexpected scause 0xf pid=6567
+            sepc=0x1bea stval=0x3fffffe000
+usertrap(): unexpected scause 0xf pid=6568
+            sepc=0x1bea stval=0x3ffffff000
+usertrap(): unexpected scause 0xf pid=6569
+            sepc=0x1bea stval=0x4000000000
+usertrap(): unexpected scause 0xf pid=6570
+            sepc=0x1bea stval=0xffffffffffffffff
+OK
+test pgbug: OK
+test sbrkbugs: usertrap(): unexpected scause 0xc pid=6573
+            sepc=0x5500 stval=0x5500
+usertrap(): unexpected scause 0xc pid=6574
+            sepc=0x5500 stval=0x5500
+usertrap(): unexpected scause 0xd pid=6575
+            sepc=0x544c stval=0x11e98
+OK
+test sbrklast: OK
+test sbrk8000: OK
+test badarg: OK
+test lazy_alloc: OK
+test lazy_unmap: usertrap(): unexpected scause 0xf pid=6581
+            sepc=0x4834 stval=0x13000
+usertrap(): unexpected scause 0xf pid=6582
+            sepc=0x4834 stval=0x1013000
+usertrap(): unexpected scause 0xf pid=6583
+            sepc=0x4834 stval=0x2013000
+usertrap(): unexpected scause 0xf pid=6584
+            sepc=0x4834 stval=0x3013000
+usertrap(): unexpected scause 0xf pid=6585
+            sepc=0x4834 stval=0x4013000
+usertrap(): unexpected scause 0xf pid=6586
+            sepc=0x4834 stval=0x5013000
+usertrap(): unexpected scause 0xf pid=6587
+            sepc=0x4834 stval=0x6013000
+usertrap(): unexpected scause 0xf pid=6588
+            sepc=0x4834 stval=0x7013000
+usertrap(): unexpected scause 0xf pid=6589
+            sepc=0x4834 stval=0x8013000
+usertrap(): unexpected scause 0xf pid=6590
+            sepc=0x4834 stval=0x9013000
+usertrap(): unexpected scause 0xf pid=6591
+            sepc=0x4834 stval=0xa013000
+usertrap(): unexpected scause 0xf pid=6592
+            sepc=0x4834 stval=0xb013000
+usertrap(): unexpected scause 0xf pid=6593
+            sepc=0x4834 stval=0xc013000
+usertrap(): unexpected scause 0xf pid=6594
+            sepc=0x4834 stval=0xd013000
+usertrap(): unexpected scause 0xf pid=6595
+            sepc=0x4834 stval=0xe013000
+usertrap(): unexpected scause 0xf pid=6596
+            sepc=0x4834 stval=0xf013000
+usertrap(): unexpected scause 0xf pid=6597
+            sepc=0x4834 stval=0x10013000
+usertrap(): unexpected scause 0xf pid=6598
+            sepc=0x4834 stval=0x11013000
+usertrap(): unexpected scause 0xf pid=6599
+            sepc=0x4834 stval=0x12013000
+usertrap(): unexpected scause 0xf pid=6600
+            sepc=0x4834 stval=0x13013000
+usertrap(): unexpected scause 0xf pid=6601
+            sepc=0x4834 stval=0x14013000
+usertrap(): unexpected scause 0xf pid=6602
+            sepc=0x4834 stval=0x15013000
+usertrap(): unexpected scause 0xf pid=6603
+            sepc=0x4834 stval=0x16013000
+usertrap(): unexpected scause 0xf pid=6604
+            sepc=0x4834 stval=0x17013000
+usertrap(): unexpected scause 0xf pid=6605
+            sepc=0x4834 stval=0x18013000
+usertrap(): unexpected scause 0xf pid=6606
+            sepc=0x4834 stval=0x19013000
+usertrap(): unexpected scause 0xf pid=6607
+            sepc=0x4834 stval=0x1a013000
+usertrap(): unexpected scause 0xf pid=6608
+            sepc=0x4834 stval=0x1b013000
+usertrap(): unexpected scause 0xf pid=6609
+            sepc=0x4834 stval=0x1c013000
+usertrap(): unexpected scause 0xf pid=6610
+            sepc=0x4834 stval=0x1d013000
+usertrap(): unexpected scause 0xf pid=6611
+            sepc=0x4834 stval=0x1e013000
+usertrap(): unexpected scause 0xf pid=6612
+            sepc=0x4834 stval=0x1f013000
+usertrap(): unexpected scause 0xf pid=6613
+            sepc=0x4834 stval=0x20013000
+usertrap(): unexpected scause 0xf pid=6614
+            sepc=0x4834 stval=0x21013000
+usertrap(): unexpected scause 0xf pid=6615
+            sepc=0x4834 stval=0x22013000
+usertrap(): unexpected scause 0xf pid=6616
+            sepc=0x4834 stval=0x23013000
+usertrap(): unexpected scause 0xf pid=6617
+            sepc=0x4834 stval=0x24013000
+usertrap(): unexpected scause 0xf pid=6618
+            sepc=0x4834 stval=0x25013000
+usertrap(): unexpected scause 0xf pid=6619
+            sepc=0x4834 stval=0x26013000
+usertrap(): unexpected scause 0xf pid=6620
+            sepc=0x4834 stval=0x27013000
+usertrap(): unexpected scause 0xf pid=6621
+            sepc=0x4834 stval=0x28013000
+usertrap(): unexpected scause 0xf pid=6622
+            sepc=0x4834 stval=0x29013000
+usertrap(): unexpected scause 0xf pid=6623
+            sepc=0x4834 stval=0x2a013000
+usertrap(): unexpected scause 0xf pid=6624
+            sepc=0x4834 stval=0x2b013000
+usertrap(): unexpected scause 0xf pid=6625
+            sepc=0x4834 stval=0x2c013000
+usertrap(): unexpected scause 0xf pid=6626
+            sepc=0x4834 stval=0x2d013000
+usertrap(): unexpected scause 0xf pid=6627
+            sepc=0x4834 stval=0x2e013000
+usertrap(): unexpected scause 0xf pid=6628
+            sepc=0x4834 stval=0x2f013000
+usertrap(): unexpected scause 0xf pid=6629
+            sepc=0x4834 stval=0x30013000
+usertrap(): unexpected scause 0xf pid=6630
+            sepc=0x4834 stval=0x31013000
+usertrap(): unexpected scause 0xf pid=6631
+            sepc=0x4834 stval=0x32013000
+usertrap(): unexpected scause 0xf pid=6632
+            sepc=0x4834 stval=0x33013000
+usertrap(): unexpected scause 0xf pid=6633
+            sepc=0x4834 stval=0x34013000
+usertrap(): unexpected scause 0xf pid=6634
+            sepc=0x4834 stval=0x35013000
+usertrap(): unexpected scause 0xf pid=6635
+            sepc=0x4834 stval=0x36013000
+usertrap(): unexpected scause 0xf pid=6636
+            sepc=0x4834 stval=0x37013000
+usertrap(): unexpected scause 0xf pid=6637
+            sepc=0x4834 stval=0x38013000
+usertrap(): unexpected scause 0xf pid=6638
+            sepc=0x4834 stval=0x39013000
+usertrap(): unexpected scause 0xf pid=6639
+            sepc=0x4834 stval=0x3a013000
+usertrap(): unexpected scause 0xf pid=6640
+            sepc=0x4834 stval=0x3b013000
+usertrap(): unexpected scause 0xf pid=6641
+            sepc=0x4834 stval=0x3c013000
+usertrap(): unexpected scause 0xf pid=6642
+            sepc=0x4834 stval=0x3d013000
+usertrap(): unexpected scause 0xf pid=6643
+            sepc=0x4834 stval=0x3e013000
+usertrap(): unexpected scause 0xf pid=6644
+            sepc=0x4834 stval=0x3f013000
+OK
+test lazy_copy: OK
+test lazy_copyinstr: OK
+test lazy_sbrk: OK
+test partial_write: OK
+test unlinkcwd: OK
+ALL TESTS PASSED
+$ lockstat --sort=acquires
+ID      LOCK NAME         ACQUIRES      CONTENDED     FAILED_SPINS
+--------------------------------------------------------------------
+11      proc              1269107       609           44033714
+4       kmem              990892        30            510
+10      proc              536115        402           133396097
+9       proc              492207        171           18702
+72      bcache            401596        12            530
+12      proc              367558        343           3514702
+7       proc              366152        673           205891
+8       proc              361565        232           6878
+13      proc              357816        595           10976389
+14      proc              356859        658           11731289
+15      proc              351403        248           486430
+16      proc              351330        276           443314
+17      proc              351271        281           413182
+18      proc              351218        282           7501
+19      proc              351214        308           29715
+20      proc              351205        371           6491
+21      proc              351171        255           2064
+22      proc              351169        359           5726
+23      proc              351165        374           3847
+24      proc              351163        410           6884
+25      proc              351161        424           3756
+26      proc              351157        452           6267
+27      proc              351155        458           4663
+28      proc              351153        446           3153
+29      proc              351151        475           21695
+30      proc              351149        488           24316
+31      proc              351147        467           7824
+32      proc              351145        482           7933
+33      proc              351143        565           3446
+34      proc              351141        584           3599
+35      proc              351139        671           5051
+36      proc              351137        644           27864
+37      proc              351135        653           9918
+38      proc              351133        688           6493
+39      proc              351131        677           3994
+40      proc              351129        707           3459
+41      proc              351127        747           6198
+42      proc              351125        808           7585
+43      proc              351123        741           5506
+44      proc              351121        921           202242
+45      proc              351119        912           6296
+46      proc              351117        884           7670
+48      proc              351117        949           4245
+47      proc              351113        690           6820
+56      proc              351113        1061          6855
+49      proc              351109        984           43753
+50      proc              351107        989           15857
+51      proc              351107        1008          8660
+52      proc              351105        934           4773
+53      proc              351103        887           4808
+54      proc              351101        1052          7753
+55      proc              351097        999           4914
+57      proc              351093        1143          28022
+58      proc              351091        1101          35412
+59      proc              351090        1055          4524
+60      proc              351089        1140          10856
+61      proc              351087        1087          5530
+62      proc              351085        1056          4695
+63      proc              351083        1005          6376
+64      proc              351081        1241          6698
+65      proc              351079        1422          13567
+66      proc              351077        1381          15885
+67      proc              351075        1441          55638
+68      proc              351072        1406          12618
+69      proc              351070        1408          9681
+70      proc              351068        1426          29870
+78      sleep lock        251344        0             0
+91      sleep lock        58517         0             0
+156     log               50566         97            417097
+96      sleep lock        47287         0             0
+155     virtio_disk       47073         6599          21192108
+94      sleep lock        44453         0             0
+154     ftable            41894         2             11
+92      sleep lock        29471         7             3534
+6       wait_lock         23880         1081          20768982
+106     sleep lock        22316         2             2009
+103     itable            22102         1             53
+100     sleep lock        18373         0             0
+95      sleep lock        17711         0             0
+98      sleep lock        11970         0             0
+99      sleep lock        11679         0             0
+102     sleep lock        11525         0             0
+77      sleep lock        11120         0             0
+104     sleep lock        10143         2             4719
+81      sleep lock        8654          0             0
+73      sleep lock        8324          0             0
+76      sleep lock        6968          0             0
+5       nextpid           6647          0             0
+75      sleep lock        6197          0             0
+89      sleep lock        5686          0             0
+79      sleep lock        5401          0             0
+74      sleep lock        5391          0             0
+82      sleep lock        5281          0             0
+90      sleep lock        5156          0             0
+101     sleep lock        4775          0             0
+93      sleep lock        4190          0             0
+97      sleep lock        4147          0             0
+83      sleep lock        3365          0             0
+80      sleep lock        3104          0             0
+85      sleep lock        2896          0             0
+2       sleep lock        2656          0             0
+84      sleep lock        2491          0             0
+88      sleep lock        2231          0             0
+107     sleep lock        1747          0             0
+86      sleep lock        1616          0             0
+71      time              1576          4             2797
+87      sleep lock        1264          0             0
+3       pr                280           0             0
+1       cons              77            1             3314
+108     sleep lock        12            0             0
+$ lockstat
+ID      LOCK NAME         ACQUIRES      CONTENDED     FAILED_SPINS
+--------------------------------------------------------------------
+155     virtio_disk       47073         6599          21192108
+67      proc              364551        1445          55659
+70      proc              364544        1428          29879
+65      proc              364555        1424          13642
+69      proc              364546        1412          9722
+68      proc              364548        1409          12650
+66      proc              364553        1386          15895
+64      proc              364557        1242          6724
+57      proc              364569        1144          28023
+60      proc              364565        1142          10858
+58      proc              364567        1102          35413
+61      proc              364563        1088          5532
+6       wait_lock         23884         1081          20768982
+56      proc              364589        1064          6949
+62      proc              364561        1057          4696
+59      proc              364566        1057          4526
+54      proc              364577        1053          7754
+51      proc              364583        1014          9134
+63      proc              364559        1006          6395
+55      proc              364573        1001          4920
+50      proc              364583        993           15862
+49      proc              364585        990           43783
+48      proc              364593        951           4248
+52      proc              364581        938           4784
+44      proc              364597        924           202261
+45      proc              364595        915           6341
+53      proc              364579        890           4833
+46      proc              364593        886           7691
+42      proc              364601        813           7606
+41      proc              364603        750           6219
+43      proc              364599        745           5546
+40      proc              364605        708           3473
+47      proc              364589        691           6837
+38      proc              364609        690           6511
+7       proc              379629        683           207616
+39      proc              364607        680           4019
+35      proc              364615        673           5091
+14      proc              370335        659           11731296
+37      proc              364611        656           9932
+36      proc              364613        648           27916
+11      proc              1282583       610           44033733
+13      proc              371292        598           10976410
+34      proc              364617        586           4458
+33      proc              364619        566           3447
+30      proc              364625        491           24330
+32      proc              364621        485           7947
+29      proc              364627        476           21710
+31      proc              364623        470           7843
+27      proc              364631        460           4666
+26      proc              364633        453           6280
+28      proc              364629        450           3176
+25      proc              364637        427           3763
+10      proc              549591        410           133396775
+24      proc              364639        410           6884
+23      proc              364641        374           3847
+20      proc              364681        371           6491
+22      proc              364645        359           5726
+12      proc              381034        345           3514707
+19      proc              364690        310           29721
+17      proc              364747        283           413184
+18      proc              364694        283           7502
+16      proc              364806        278           443332
+21      proc              364647        256           2066
+15      proc              364879        250           486448
+8       proc              375071        234           6892
+9       proc              525438        175           18776
+156     log               50572         97            417097
+4       kmem              990984        30            510
+72      bcache            401670        12            530
+92      sleep lock        29474         7             3534
+71      time              1600          4             2797
+104     sleep lock        10146         2             4719
+106     sleep lock        22319         2             2009
+154     ftable            41900         2             11
+1       cons              95            1             3314
+103     itable            22108         1             53
+2       sleep lock        15804         0             0
+3       pr                280           0             0
+5       nextpid           6648          0             0
+73      sleep lock        8324          0             0
+74      sleep lock        5391          0             0
+75      sleep lock        6197          0             0
+76      sleep lock        6968          0             0
+77      sleep lock        11120         0             0
+78      sleep lock        251344        0             0
+79      sleep lock        5401          0             0
+80      sleep lock        3104          0             0
+81      sleep lock        8654          0             0
+82      sleep lock        5284          0             0
+83      sleep lock        3365          0             0
+84      sleep lock        2494          0             0
+85      sleep lock        2896          0             0
+86      sleep lock        1619          0             0
+87      sleep lock        1267          0             0
+88      sleep lock        2231          0             0
+89      sleep lock        5686          0             0
+90      sleep lock        5156          0             0
+91      sleep lock        58517         0             0
+93      sleep lock        4193          0             0
+94      sleep lock        44453         0             0
+95      sleep lock        17726         0             0
+96      sleep lock        47287         0             0
+97      sleep lock        4147          0             0
+98      sleep lock        11970         0             0
+99      sleep lock        11679         0             0
+100     sleep lock        18448         0             0
+101     sleep lock        4775          0             0
+102     sleep lock        11528         0             0
+107     sleep lock        1747          0             0
+108     sleep lock        12            0             0
+$ 

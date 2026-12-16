@@ -103,9 +103,11 @@ extern uint64 sys_link(void);
 extern uint64 sys_mkdir(void);
 extern uint64 sys_close(void);
 extern uint64 sys_sync(void);
+extern uint64 sys_bttest(void);
+extern uint64 sys_panic_test(void);
 extern uint64 sys_lockstat(void);
 extern uint64 sys_lockstat_ctl(void);
-
+extern uint64 sys_kprof(void);
 // An array mapping syscall numbers from syscall.h
 // to the function that handles the system call.
 static uint64 (*syscalls[])(void) = {
@@ -132,8 +134,11 @@ static uint64 (*syscalls[])(void) = {
   [SYS_mkdir]   = sys_mkdir,
   [SYS_close]   = sys_close,
   [SYS_sync]    = sys_sync,
-  [SYS_lockstat] = sys_lockstat,
+  [SYS_bttest]       = sys_bttest,
+  [SYS_panic_test]   = sys_panic_test,
+  [SYS_lockstat]     = sys_lockstat,
   [SYS_lockstat_ctl] = sys_lockstat_ctl,
+  [SYS_kprof]        = sys_kprof,
   // clang-format on
 };
 

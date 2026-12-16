@@ -43,5 +43,8 @@ entry("sbrk");
 entry("pause");
 entry("uptime");
 entry("sync");
+entry("bttest");
+entry("panic_test");
 entry("lockstat");
 entry("lockstat_ctl");
+entry("kprof");

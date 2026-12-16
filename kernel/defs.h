@@ -195,3 +195,13 @@ void            virtio_disk_intr(void);
 
 // number of elements in fixed-size array
 #define NELEM(x) (sizeof(x) / sizeof((x)[0]))
+void backtrace(void);
+void backtrace_test(void);
+uint64 sys_bttest(void);
+int ksym_lookup(uint64 addr, const char **name, uint64 *offset);
+int ksym_test(void);
+
+// kprof.c
+void            kprofinit(void);
+void            kprof_sample(uint64, int);
+int             kprof_control(int, uint64, int);

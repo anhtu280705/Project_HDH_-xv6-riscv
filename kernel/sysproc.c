@@ -110,6 +110,13 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+uint64
+sys_panic_test(void)
+{
+  panic("backtrace panic test");
+  return 0;
+}
+
 #define LOCKSTAT_CHUNK 8
 
 uint64
@@ -179,4 +186,17 @@ sys_lockstat_ctl(void)
   default:
     return -1;
   }
+}
+
+uint64
+sys_kprof(void)
+{
+  int cmd, cap;
+  uint64 buf;
+
+  argint(0, &cmd);
+  argaddr(1, &buf);
+  argint(2, &cap);
+
+  return kprof_control(cmd, buf, cap);
 }

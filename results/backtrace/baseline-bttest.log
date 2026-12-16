@@ -1,0 +1,17 @@
+qemu-system-riscv64 -machine virt -bios none -kernel kernel/kernel -m 128M -smp 3 -nographic -global virtio-mmio.force-legacy=false -drive file=fs.img,if=none,format=raw,id=x0 -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
+
+xv6 kernel is booting
+
+hart 1 starting
+hart 2 starting
+init: starting sh
+$ bttest
+backtrace:
+  backtrace_level2+0xb
+  backtrace_level1+0xb
+  sys_bttest+0xb
+  syscall+0x39
+  usertrap+0xa5
+backtrace_validation_test: PASS
+ksym_test: PASS
+$ QEMU: Terminated

@@ -106,8 +106,10 @@ def run_test_case(
     raw_marker_fn=None,
     validator_fn=None,
 ):
+    cmds = list(cmd) if isinstance(cmd, (list, tuple)) else [cmd]
+    cmd_display = "; ".join(cmds)
     log_print(
-        f"[RUNNER] Dang chay '{name}' (cmd='{cmd}', expect_panic={expect_panic}, CPUS={cpus})...",
+        f"[RUNNER] Dang chay '{name}' (cmd='{cmd_display}', expect_panic={expect_panic}, CPUS={cpus})...",
         f_log,
     )
     make_cmd = ["make", "qemu", f"CPUS={cpus}"]
@@ -119,9 +121,10 @@ def run_test_case(
         preexec_fn=os.setsid,
     )
     output = b""
-    cmd_sent = False
+    cmd_idx = 0
     post_cmd_idx = 0
     raw_post_cmd_idx = 0
+    last_sent_raw_idx = 0
     start_time = time.time()
     elapsed = 0.0
 
@@ -136,15 +139,21 @@ def run_test_case(
                 raw_text = output.decode("utf-8", errors="ignore")
                 clean = raw_text.replace("$ ", "")
 
-                if not cmd_sent and "init: starting sh" in clean:
+                if cmd_idx == 0 and "init: starting sh" in clean:
                     time.sleep(0.15)
                     post_cmd_idx = len(clean)
                     raw_post_cmd_idx = len(raw_text)
-                    proc.stdin.write((cmd + "\n").encode("utf-8"))
+                    last_sent_raw_idx = len(raw_text)
+                    proc.stdin.write((cmds[0] + "\n").encode("utf-8"))
                     proc.stdin.flush()
-                    cmd_sent = True
+                    cmd_idx = 1
+                elif cmd_idx > 0 and cmd_idx < len(cmds) and "\n$ " in raw_text[last_sent_raw_idx:]:
+                    last_sent_raw_idx = len(raw_text)
+                    proc.stdin.write((cmds[cmd_idx] + "\n").encode("utf-8"))
+                    proc.stdin.flush()
+                    cmd_idx += 1
 
-                if cmd_sent:
+                if cmd_idx > 0:
                     tail = clean[post_cmd_idx:]
                     raw_tail = raw_text[raw_post_cmd_idx:]
                     if not expect_panic:
@@ -156,26 +165,27 @@ def run_test_case(
                             )
                             return False, clean, elapsed
 
-                    matched = raw_marker_fn(raw_tail) if raw_marker_fn else (pass_marker in tail)
-                    if matched:
-                        elapsed = time.time() - start_time
-                        if validator_fn:
-                            ok_val, err_msg = validator_fn(raw_tail)
-                            if not ok_val:
-                                log_print(f"   -> [FAIL] {name}: {err_msg} ({elapsed:.2f}s)", f_log)
-                                return False, clean, elapsed
-                        if expect_panic:
-                            log_print(
-                                f"   -> [PASS] {name}: Bat duoc expected panic & tu dong reboot QEMU ({elapsed:.2f}s)",
-                                f_log,
-                            )
-                        else:
-                            log_print(f"   -> [PASS] {name} ({elapsed:.2f}s)", f_log)
-                        return True, clean, elapsed
+                    if cmd_idx == len(cmds):
+                        matched = raw_marker_fn(raw_tail) if raw_marker_fn else (pass_marker in tail)
+                        if matched:
+                            elapsed = time.time() - start_time
+                            if validator_fn:
+                                ok_val, err_msg = validator_fn(raw_tail)
+                                if not ok_val:
+                                    log_print(f"   -> [FAIL] {name}: {err_msg} ({elapsed:.2f}s)", f_log)
+                                    return False, clean, elapsed
+                            if expect_panic:
+                                log_print(
+                                    f"   -> [PASS] {name}: Bat duoc expected panic & tu dong reboot QEMU ({elapsed:.2f}s)",
+                                    f_log,
+                                )
+                            else:
+                                log_print(f"   -> [PASS] {name} ({elapsed:.2f}s)", f_log)
+                            return True, clean, elapsed
 
         elapsed = time.time() - start_time
         clean = output.decode("utf-8", errors="ignore").replace("$ ", "")
-        tail = clean[post_cmd_idx:] if cmd_sent else clean
+        tail = clean[post_cmd_idx:] if cmd_idx > 0 else clean
         if expect_panic and ("panic:" in tail or "init exiting" in tail):
             log_print(
                 f"   -> [PASS] {name}: Bat duoc expected panic & tu dong reboot QEMU ({elapsed:.2f}s)",
@@ -205,6 +215,18 @@ def _in01_complete(raw_tail):
     if not m:
         return False
     return "$ " in after_cont[m.end():]
+
+
+def validate_in01_output(raw_tail):
+    if "CONTENTION_TEST: [PASS]" not in raw_tail:
+        return False, "Khong thay CONTENTION_TEST: [PASS]"
+    if "backtrace_validation_test: PASS" not in raw_tail or "ksym_test: PASS" not in raw_tail:
+        return False, "bttest khong dat PASS (backtrace_validation_test / ksym_test)"
+    if "FAILED_SPINS" not in raw_tail:
+        return False, "Khong thay bang lockstat trong IN01"
+    if "kprof: unknown command" in raw_tail:
+        return False, "kprof gap lenh khong hop le"
+    return True, ""
 
 
 def run_suite(cpus, f_log):
@@ -269,18 +291,23 @@ def run_suite(cpus, f_log):
 
     total = len(test_suite)
 
-    # IN01 Integration Hook (kprof + lockstat)
+    # IN01 Integration Hook (kprof + lockstat + backtrace)
+    # Split across two shell lines to stay well under xv6 sh's 100-byte line buffer.
     if detect_kprof():
-        in01_cmd = "kprof start; lockstat reset; locktest contention; kprof stop; kprof show; lockstat; echo IN01_DONE"
+        in01_cmd = [
+            f"kprof start; lockstat reset; locktest contention {cpu_flag}; kprof stop",
+            "kprof top; lockstat; bttest; echo IN01_DONE",
+        ]
         ok, log, _ = run_test_case(
-            "IN01: Integration kprof + lockstat",
+            "IN01: Integration kprof + lockstat + backtrace",
             in01_cmd,
-            "",
+            "ksym_test: PASS",
             f_log,
             False,
             35,
             cpus=cpus,
             raw_marker_fn=_in01_complete,
+            validator_fn=validate_in01_output,
         )
         total += 1
         if ok:
@@ -291,7 +318,7 @@ def run_suite(cpus, f_log):
             log_print("--------------------\n", f_log)
     else:
         log_print(
-            "[SKIP] IN01: Module kprof chua co tren nhanh/main (hook san sang trong test_runner.py)",
+            "[SKIP] IN01: Module kprof chua co tren nhanh/main (hook san sang trong scripts/test_runner.py)",
             f_log,
         )
 
@@ -876,7 +903,7 @@ def main():
     parser.add_argument("--bench-runs", type=int, default=5, help="Repetitions per benchmark point (default 5)")
     parser.add_argument("--bench-light-iters", type=int, default=8000, help="Iterations for light workload")
     parser.add_argument("--bench-cont-iters", type=int, default=4000, help="Iterations per worker for contended workload")
-    parser.add_argument("--bench-report", default="results/week8/overhead_report.md", help="Markdown report path")
+    parser.add_argument("--bench-report", default="results/lockstat/bench/overhead_report.md", help="Markdown report path")
     parser.add_argument("--demo", action="store_true", help="Run automated defense demo on QEMU with step timeouts")
     parser.add_argument("--log", default=None, help="Output log path")
     args = parser.parse_args()
@@ -886,11 +913,11 @@ def main():
     elif "LOG_FILE" in os.environ:
         log_path = os.environ["LOG_FILE"]
     elif args.bench:
-        log_path = "results/week8/overhead_benchmark.log"
+        log_path = "results/lockstat/bench/overhead_benchmark.log"
     elif args.demo:
-        log_path = "results/week8/demo_output.log"
+        log_path = "results/lockstat/bench/demo_output.log"
     elif args.long_stress:
-        log_path = f"results/week8/long_stress_cpus{args.cpus}.log"
+        log_path = f"results/lockstat/bench/long_stress_cpus{args.cpus}.log"
     else:
         log_path = "test_results.log"
 

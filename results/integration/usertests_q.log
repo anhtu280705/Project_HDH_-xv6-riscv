@@ -1,0 +1,477 @@
+qemu-system-riscv64 -machine virt -bios none -kernel kernel/kernel -m 128M -smp 3 -nographic -global virtio-mmio.force-legacy=false -drive file=fs.img,if=none,format=raw,id=x0 -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
+
+xv6 kernel is booting
+
+hart 2 starting
+hart 1 starting
+init: starting sh
+$ 
+
+lockstat reset
+lockstat: counters reset to 0
+$ 
+usertests -q
+lockstat
+usertests starting
+test copyin: OK
+test copyout: OK
+test copyinstr1: OK
+test copyinstr2: OK
+test copyinstr3: OK
+test rwsbrk: OK
+test truncate1: OK
+test truncate2: OK
+test truncate3: OK
+test openiput: OK
+test exitiput: OK
+test iput: OK
+test opentest: OK
+test writetest: OK
+test writebig: OK
+test createtest: OK
+test dirtest: OK
+test exectest: OK
+test pipe1: OK
+test killstatus: OK
+test killzero: OK
+test preempt: kill... wait... OK
+test exitwait: OK
+test reparent: OK
+test twochildren: OK
+test forkfork: OK
+test forkforkfork: OK
+test reparent2: OK
+test mem: OK
+test sharedfd: OK
+test fourfiles: OK
+test createdelete: OK
+test unlinkread: OK
+test linktest: OK
+test concreate: OK
+test linkunlink: OK
+test subdir: OK
+test bigwrite: OK
+test bigfile: OK
+test fourteen: OK
+test rmdot: OK
+test dirfile: OK
+test iref: OK
+test forktest: OK
+test sbrkbasic: OK
+test sbrkmuch: OK
+test kernmem: usertrap(): unexpected scause 0xd pid=6477
+            sepc=0x1b44 stval=0x80000000
+usertrap(): unexpected scause 0xd pid=6478
+            sepc=0x1b44 stval=0x8000c350
+usertrap(): unexpected scause 0xd pid=6479
+            sepc=0x1b44 stval=0x800186a0
+usertrap(): unexpected scause 0xd pid=6480
+            sepc=0x1b44 stval=0x800249f0
+usertrap(): unexpected scause 0xd pid=6481
+            sepc=0x1b44 stval=0x80030d40
+usertrap(): unexpected scause 0xd pid=6482
+            sepc=0x1b44 stval=0x8003d090
+usertrap(): unexpected scause 0xd pid=6483
+            sepc=0x1b44 stval=0x800493e0
+usertrap(): unexpected scause 0xd pid=6484
+            sepc=0x1b44 stval=0x80055730
+usertrap(): unexpected scause 0xd pid=6485
+            sepc=0x1b44 stval=0x80061a80
+usertrap(): unexpected scause 0xd pid=6486
+            sepc=0x1b44 stval=0x8006ddd0
+usertrap(): unexpected scause 0xd pid=6487
+            sepc=0x1b44 stval=0x8007a120
+usertrap(): unexpected scause 0xd pid=6488
+            sepc=0x1b44 stval=0x80086470
+usertrap(): unexpected scause 0xd pid=6489
+            sepc=0x1b44 stval=0x800927c0
+usertrap(): unexpected scause 0xd pid=6490
+            sepc=0x1b44 stval=0x8009eb10
+usertrap(): unexpected scause 0xd pid=6491
+            sepc=0x1b44 stval=0x800aae60
+usertrap(): unexpected scause 0xd pid=6492
+            sepc=0x1b44 stval=0x800b71b0
+usertrap(): unexpected scause 0xd pid=6493
+            sepc=0x1b44 stval=0x800c3500
+usertrap(): unexpected scause 0xd pid=6494
+            sepc=0x1b44 stval=0x800cf850
+usertrap(): unexpected scause 0xd pid=6495
+            sepc=0x1b44 stval=0x800dbba0
+usertrap(): unexpected scause 0xd pid=6496
+            sepc=0x1b44 stval=0x800e7ef0
+usertrap(): unexpected scause 0xd pid=6497
+            sepc=0x1b44 stval=0x800f4240
+usertrap(): unexpected scause 0xd pid=6498
+            sepc=0x1b44 stval=0x80100590
+usertrap(): unexpected scause 0xd pid=6499
+            sepc=0x1b44 stval=0x8010c8e0
+usertrap(): unexpected scause 0xd pid=6500
+            sepc=0x1b44 stval=0x80118c30
+usertrap(): unexpected scause 0xd pid=6501
+            sepc=0x1b44 stval=0x80124f80
+usertrap(): unexpected scause 0xd pid=6502
+            sepc=0x1b44 stval=0x801312d0
+usertrap(): unexpected scause 0xd pid=6503
+            sepc=0x1b44 stval=0x8013d620
+usertrap(): unexpected scause 0xd pid=6504
+            sepc=0x1b44 stval=0x80149970
+usertrap(): unexpected scause 0xd pid=6505
+            sepc=0x1b44 stval=0x80155cc0
+usertrap(): unexpected scause 0xd pid=6506
+            sepc=0x1b44 stval=0x80162010
+usertrap(): unexpected scause 0xd pid=6507
+            sepc=0x1b44 stval=0x8016e360
+usertrap(): unexpected scause 0xd pid=6508
+            sepc=0x1b44 stval=0x8017a6b0
+usertrap(): unexpected scause 0xd pid=6509
+            sepc=0x1b44 stval=0x80186a00
+usertrap(): unexpected scause 0xd pid=6510
+            sepc=0x1b44 stval=0x80192d50
+usertrap(): unexpected scause 0xd pid=6511
+            sepc=0x1b44 stval=0x8019f0a0
+usertrap(): unexpected scause 0xd pid=6512
+            sepc=0x1b44 stval=0x801ab3f0
+usertrap(): unexpected scause 0xd pid=6513
+            sepc=0x1b44 stval=0x801b7740
+usertrap(): unexpected scause 0xd pid=6514
+            sepc=0x1b44 stval=0x801c3a90
+usertrap(): unexpected scause 0xd pid=6515
+            sepc=0x1b44 stval=0x801cfde0
+usertrap(): unexpected scause 0xd pid=6516
+            sepc=0x1b44 stval=0x801dc130
+OK
+test MAXVAplus: usertrap(): unexpected scause 0xf pid=6518
+            sepc=0x1bda stval=0x4000000000
+usertrap(): unexpected scause 0xf pid=6519
+            sepc=0x1bda stval=0x8000000000
+usertrap(): unexpected scause 0xf pid=6520
+            sepc=0x1bda stval=0x10000000000
+usertrap(): unexpected scause 0xf pid=6521
+            sepc=0x1bda stval=0x20000000000
+usertrap(): unexpected scause 0xf pid=6522
+            sepc=0x1bda stval=0x40000000000
+usertrap(): unexpected scause 0xf pid=6523
+            sepc=0x1bda stval=0x80000000000
+usertrap(): unexpected scause 0xf pid=6524
+            sepc=0x1bda stval=0x100000000000
+usertrap(): unexpected scause 0xf pid=6525
+            sepc=0x1bda stval=0x200000000000
+usertrap(): unexpected scause 0xf pid=6526
+            sepc=0x1bda stval=0x400000000000
+usertrap(): unexpected scause 0xf pid=6527
+            sepc=0x1bda stval=0x800000000000
+usertrap(): unexpected scause 0xf pid=6528
+            sepc=0x1bda stval=0x1000000000000
+usertrap(): unexpected scause 0xf pid=6529
+            sepc=0x1bda stval=0x2000000000000
+usertrap(): unexpected scause 0xf pid=6530
+            sepc=0x1bda stval=0x4000000000000
+usertrap(): unexpected scause 0xf pid=6531
+            sepc=0x1bda stval=0x8000000000000
+usertrap(): unexpected scause 0xf pid=6532
+            sepc=0x1bda stval=0x10000000000000
+usertrap(): unexpected scause 0xf pid=6533
+            sepc=0x1bda stval=0x20000000000000
+usertrap(): unexpected scause 0xf pid=6534
+            sepc=0x1bda stval=0x40000000000000
+usertrap(): unexpected scause 0xf pid=6535
+            sepc=0x1bda stval=0x80000000000000
+usertrap(): unexpected scause 0xf pid=6536
+            sepc=0x1bda stval=0x100000000000000
+usertrap(): unexpected scause 0xf pid=6537
+            sepc=0x1bda stval=0x200000000000000
+usertrap(): unexpected scause 0xf pid=6538
+            sepc=0x1bda stval=0x400000000000000
+usertrap(): unexpected scause 0xf pid=6539
+            sepc=0x1bda stval=0x800000000000000
+usertrap(): unexpected scause 0xf pid=6540
+            sepc=0x1bda stval=0x1000000000000000
+usertrap(): unexpected scause 0xf pid=6541
+            sepc=0x1bda stval=0x2000000000000000
+usertrap(): unexpected scause 0xf pid=6542
+            sepc=0x1bda stval=0x4000000000000000
+usertrap(): unexpected scause 0xf pid=6543
+            sepc=0x1bda stval=0x8000000000000000
+OK
+test sbrkfail: OK
+test sbrkarg: OK
+test validatetest: OK
+test bsstest: OK
+test bigargtest: OK
+test argptest: OK
+test stacktest: usertrap(): unexpected scause 0xd pid=6563
+            sepc=0x1c2e stval=0x10e80
+OK
+test nowrite: usertrap(): unexpected scause 0xf pid=6565
+            sepc=0x1cd8 stval=0x0
+usertrap(): unexpected scause 0xf pid=6566
+            sepc=0x1cd8 stval=0x80000000
+usertrap(): unexpected scause 0xf pid=6567
+            sepc=0x1cd8 stval=0x3fffffe000
+usertrap(): unexpected scause 0xf pid=6568
+            sepc=0x1cd8 stval=0x3ffffff000
+usertrap(): unexpected scause 0xf pid=6569
+            sepc=0x1cd8 stval=0x4000000000
+usertrap(): unexpected scause 0xf pid=6570
+            sepc=0x1cd8 stval=0xffffffffffffffff
+OK
+test pgbug: OK
+test sbrkbugs: usertrap(): unexpected scause 0xc pid=6573
+            sepc=0x5800 stval=0x5800
+usertrap(): unexpected scause 0xc pid=6574
+            sepc=0x5800 stval=0x5800
+usertrap(): unexpected scause 0xd pid=6575
+            sepc=0x574c stval=0x11e98
+OK
+test sbrklast: OK
+test sbrk8000: OK
+test badarg: OK
+test lazy_alloc: OK
+test lazy_unmap: usertrap(): unexpected scause 0xf pid=6581
+            sepc=0x4a3e stval=0x13000
+usertrap(): unexpected scause 0xf pid=6582
+            sepc=0x4a3e stval=0x1013000
+usertrap(): unexpected scause 0xf pid=6583
+            sepc=0x4a3e stval=0x2013000
+usertrap(): unexpected scause 0xf pid=6584
+            sepc=0x4a3e stval=0x3013000
+usertrap(): unexpected scause 0xf pid=6585
+            sepc=0x4a3e stval=0x4013000
+usertrap(): unexpected scause 0xf pid=6586
+            sepc=0x4a3e stval=0x5013000
+usertrap(): unexpected scause 0xf pid=6587
+            sepc=0x4a3e stval=0x6013000
+usertrap(): unexpected scause 0xf pid=6588
+            sepc=0x4a3e stval=0x7013000
+usertrap(): unexpected scause 0xf pid=6589
+            sepc=0x4a3e stval=0x8013000
+usertrap(): unexpected scause 0xf pid=6590
+            sepc=0x4a3e stval=0x9013000
+usertrap(): unexpected scause 0xf pid=6591
+            sepc=0x4a3e stval=0xa013000
+usertrap(): unexpected scause 0xf pid=6592
+            sepc=0x4a3e stval=0xb013000
+usertrap(): unexpected scause 0xf pid=6593
+            sepc=0x4a3e stval=0xc013000
+usertrap(): unexpected scause 0xf pid=6594
+            sepc=0x4a3e stval=0xd013000
+usertrap(): unexpected scause 0xf pid=6595
+            sepc=0x4a3e stval=0xe013000
+usertrap(): unexpected scause 0xf pid=6596
+            sepc=0x4a3e stval=0xf013000
+usertrap(): unexpected scause 0xf pid=6597
+            sepc=0x4a3e stval=0x10013000
+usertrap(): unexpected scause 0xf pid=6598
+            sepc=0x4a3e stval=0x11013000
+usertrap(): unexpected scause 0xf pid=6599
+            sepc=0x4a3e stval=0x12013000
+usertrap(): unexpected scause 0xf pid=6600
+            sepc=0x4a3e stval=0x13013000
+usertrap(): unexpected scause 0xf pid=6601
+            sepc=0x4a3e stval=0x14013000
+usertrap(): unexpected scause 0xf pid=6602
+            sepc=0x4a3e stval=0x15013000
+usertrap(): unexpected scause 0xf pid=6603
+            sepc=0x4a3e stval=0x16013000
+usertrap(): unexpected scause 0xf pid=6604
+            sepc=0x4a3e stval=0x17013000
+usertrap(): unexpected scause 0xf pid=6605
+            sepc=0x4a3e stval=0x18013000
+usertrap(): unexpected scause 0xf pid=6606
+            sepc=0x4a3e stval=0x19013000
+usertrap(): unexpected scause 0xf pid=6607
+            sepc=0x4a3e stval=0x1a013000
+usertrap(): unexpected scause 0xf pid=6608
+            sepc=0x4a3e stval=0x1b013000
+usertrap(): unexpected scause 0xf pid=6609
+            sepc=0x4a3e stval=0x1c013000
+usertrap(): unexpected scause 0xf pid=6610
+            sepc=0x4a3e stval=0x1d013000
+usertrap(): unexpected scause 0xf pid=6611
+            sepc=0x4a3e stval=0x1e013000
+usertrap(): unexpected scause 0xf pid=6612
+            sepc=0x4a3e stval=0x1f013000
+usertrap(): unexpected scause 0xf pid=6613
+            sepc=0x4a3e stval=0x20013000
+usertrap(): unexpected scause 0xf pid=6614
+            sepc=0x4a3e stval=0x21013000
+usertrap(): unexpected scause 0xf pid=6615
+            sepc=0x4a3e stval=0x22013000
+usertrap(): unexpected scause 0xf pid=6616
+            sepc=0x4a3e stval=0x23013000
+usertrap(): unexpected scause 0xf pid=6617
+            sepc=0x4a3e stval=0x24013000
+usertrap(): unexpected scause 0xf pid=6618
+            sepc=0x4a3e stval=0x25013000
+usertrap(): unexpected scause 0xf pid=6619
+            sepc=0x4a3e stval=0x26013000
+usertrap(): unexpected scause 0xf pid=6620
+            sepc=0x4a3e stval=0x27013000
+usertrap(): unexpected scause 0xf pid=6621
+            sepc=0x4a3e stval=0x28013000
+usertrap(): unexpected scause 0xf pid=6622
+            sepc=0x4a3e stval=0x29013000
+usertrap(): unexpected scause 0xf pid=6623
+            sepc=0x4a3e stval=0x2a013000
+usertrap(): unexpected scause 0xf pid=6624
+            sepc=0x4a3e stval=0x2b013000
+usertrap(): unexpected scause 0xf pid=6625
+            sepc=0x4a3e stval=0x2c013000
+usertrap(): unexpected scause 0xf pid=6626
+            sepc=0x4a3e stval=0x2d013000
+usertrap(): unexpected scause 0xf pid=6627
+            sepc=0x4a3e stval=0x2e013000
+usertrap(): unexpected scause 0xf pid=6628
+            sepc=0x4a3e stval=0x2f013000
+usertrap(): unexpected scause 0xf pid=6629
+            sepc=0x4a3e stval=0x30013000
+usertrap(): unexpected scause 0xf pid=6630
+            sepc=0x4a3e stval=0x31013000
+usertrap(): unexpected scause 0xf pid=6631
+            sepc=0x4a3e stval=0x32013000
+usertrap(): unexpected scause 0xf pid=6632
+            sepc=0x4a3e stval=0x33013000
+usertrap(): unexpected scause 0xf pid=6633
+            sepc=0x4a3e stval=0x34013000
+usertrap(): unexpected scause 0xf pid=6634
+            sepc=0x4a3e stval=0x35013000
+usertrap(): unexpected scause 0xf pid=6635
+            sepc=0x4a3e stval=0x36013000
+usertrap(): unexpected scause 0xf pid=6636
+            sepc=0x4a3e stval=0x37013000
+usertrap(): unexpected scause 0xf pid=6637
+            sepc=0x4a3e stval=0x38013000
+usertrap(): unexpected scause 0xf pid=6638
+            sepc=0x4a3e stval=0x39013000
+usertrap(): unexpected scause 0xf pid=6639
+            sepc=0x4a3e stval=0x3a013000
+usertrap(): unexpected scause 0xf pid=6640
+            sepc=0x4a3e stval=0x3b013000
+usertrap(): unexpected scause 0xf pid=6641
+            sepc=0x4a3e stval=0x3c013000
+usertrap(): unexpected scause 0xf pid=6642
+            sepc=0x4a3e stval=0x3d013000
+usertrap(): unexpected scause 0xf pid=6643
+            sepc=0x4a3e stval=0x3e013000
+usertrap(): unexpected scause 0xf pid=6644
+            sepc=0x4a3e stval=0x3f013000
+OK
+test lazy_copy: OK
+test lazy_copyinstr: OK
+test lazy_sbrk: OK
+test partial_write: OK
+test unlinkcwd: OK
+ALL TESTS PASSED
+$ ID      LOCK NAME         ACQUIRES      CONTENDED     FAILED_SPINS
+--------------------------------------------------------------------
+155     virtio_disk       56377         10310         28684269
+64      proc              391073        2828          133073
+63      proc              391075        2766          144417
+69      proc              391066        2717          99465
+47      proc              391105        2688          137892
+68      proc              391066        2659          126568
+55      proc              391088        2633          149085
+48      proc              391103        2621          169504
+67      proc              391068        2616          97145
+56      proc              391088        2610          66210
+66      proc              391070        2606          98796
+59      proc              391083        2580          51810
+58      proc              391085        2539          126878
+70      proc              391066        2512          53222
+60      proc              391081        2449          75170
+61      proc              391079        2449          59345
+45      proc              391109        2415          106680
+54      proc              391089        2410          157446
+44      proc              391111        2408          105235
+53      proc              391093        2407          208790
+37      proc              391125        2394          98954
+46      proc              391107        2366          153023
+36      proc              391127        2364          108220
+43      proc              391113        2363          99060
+52      proc              391095        2337          132565
+35      proc              391129        2337          101343
+51      proc              391097        2314          112460
+40      proc              391119        2313          102635
+32      proc              391137        2308          109429
+10      proc              585255        2307          105868509
+42      proc              391115        2305          111222
+7       proc              406197        2288          429476
+34      proc              391131        2282          106954
+31      proc              391139        2263          101645
+28      proc              391147        2259          100533
+38      proc              391123        2251          99261
+50      proc              391099        2224          137092
+62      proc              391077        2194          124393
+27      proc              391149        2194          101862
+39      proc              391121        2193          108186
+8       proc              401547        2185          42775
+26      proc              391151        2138          91021
+65      proc              391071        2106          79642
+24      proc              391155        2047          107961
+14      proc              396964        2046          11745567
+57      proc              391085        2032          107037
+23      proc              391157        2006          101095
+29      proc              391145        1935          99483
+49      proc              391101        1927          135765
+18      proc              391212        1926          203285
+21      proc              391161        1915          104675
+33      proc              391205        1899          111490
+20      proc              391195        1890          101707
+16      proc              391293        1876          388493
+30      proc              391141        1874          104959
+22      proc              391159        1864          101562
+11      proc              1612557       1826          46820723
+41      proc              391117        1824          97654
+13      proc              397706        1821          14638681
+15      proc              391365        1799          591919
+25      proc              391153        1773          103696
+19      proc              391200        1688          103374
+17      proc              391246        1666          489861
+9       proc              532141        1592          244005
+12      proc              407440        1499          4672774
+6       wait_lock         23896         947           26635538
+157     log               50885         71            375021
+4       kmem              990582        44            940
+154     ftable            41904         12            356
+71      time              884           9             95741
+72      bcache            440416        8             2132
+103     itable            22111         7             98
+104     sleep lock        10147         1             366
+1       cons              45            0             0
+2       sleep lock        2656          0             0
+3       pr                280           0             0
+5       nextpid           6647          0             0
+73      sleep lock        6605          0             0
+74      sleep lock        9280          0             0
+75      sleep lock        3116          0             0
+76      sleep lock        1206          0             0
+77      sleep lock        9201          0             0
+78      sleep lock        3586          0             0
+79      sleep lock        11791         0             0
+80      sleep lock        1961          0             0
+81      sleep lock        2654          0             0
+82      sleep lock        51568         0             0
+83      sleep lock        4781          0             0
+84      sleep lock        62272         0             0
+85      sleep lock        16233         0             0
+86      sleep lock        12386         0             0
+87      sleep lock        6362          0             0
+88      sleep lock        7781          0             0
+89      sleep lock        11254         0             0
+90      sleep lock        12621         0             0
+91      sleep lock        13250         0             0
+92      sleep lock        57654         0             0
+93      sleep lock        32083         0             0
+94      sleep lock        7017          0             0
+95      sleep lock        5325          0             0
+96      sleep lock        5777          0             0
+97      sleep lock        14280         0             0
+98      sleep lock        6733          0             0
+99      sleep lock        8457          0             0
+100     sleep lock        9704          0             0
+101     sleep lock        3509          0             0
+102     sleep lock        260377        0             0
+106     sleep lock        22225         0             0
+107     sleep lock        1805          0             0
+108     sleep lock        51            0             0
+$ 

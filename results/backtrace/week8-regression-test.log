@@ -1,0 +1,14 @@
+python3 tools/test_verify_ksym.py kernel/kernel
+[PASS] Original ELF accepted
+[PASS] Detected address mismatch
+[PASS] Detected size mismatch
+[PASS] Detected name mismatch
+[PASS] Detected invalid name pointer
+[PASS] Detected File is not an ELF file
+[PASS] Detected Only ELF64 is supported
+[PASS] Detected Only little-endian ELF is supported
+[PASS] Detected Invalid ELF section headers
+[PASS] Detected .ksym is not PROGBITS
+[PASS] Detected Invalid .ksym section size
+[PASS] Detected Symbol count mismatch
+Symbol verifier regression tests: PASS (12 checks)

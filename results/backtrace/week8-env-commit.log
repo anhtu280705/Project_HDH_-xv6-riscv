@@ -1,0 +1,6 @@
+Date: 2026-12-17T22:55:18+07:00
+Branch: feat/backtrace-integration-pr
+Commit: 1f433e9efd7c70c6d7abda9eeec8bef8460ba8d1
+GCC: 
+QEMU: QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.2)
+Python: Python 3.14.4

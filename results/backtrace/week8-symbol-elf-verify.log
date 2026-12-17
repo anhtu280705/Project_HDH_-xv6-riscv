@@ -1,0 +1,16 @@
+=== Commit ===
+9fca0a098476838b8ceab2ce1c38d09768f415b2
+=== Backtrace symbols in kernel/kernel ===
+00000000800007f8 T panic
+0000000080001438 T backtrace
+00000000800014f2 t backtrace_level2
+0000000080001506 t backtrace_level1
+000000008000151a T backtrace_test
+0000000080001572 T ksym_lookup
+000000008000162a T ksym_test
+0000000080003996 T sys_panic_test
+0000000080008a00 B panicked
+0000000080008a04 B panicking
+000000008002bfb0 R ksym_table
+000000008002d378 R ksym_count
+=== ELF sections ===

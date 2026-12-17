@@ -52,7 +52,9 @@ Dự án bổ sung ba hệ thống con cốt lõi vào nhân xv6 mà vẫn giữ
 ```text
 .
 ├── .github/workflows/       # CI GitHub Actions (build, fmt, usertests, lockstat_ci)
-├── docs/                    # Tài liệu kỹ thuật, handoff, kế hoạch, nhật ký và hướng dẫn bảo vệ
+├── docs/                    # Tài liệu kỹ thuật, handoff, sơ đồ & ghi chép bảo vệ:
+│   ├── diagrams/            #   Sơ đồ cơ chế 3 module (Backtrace, kprof, Lockstat)
+│   └── archive/             #   Kế hoạch ban đầu & nhật ký Tuần 1
 ├── kernel/                  # Mã nguồn nhân xv6 + backtrace.c, ksym.c, kprof.c, spinlock.c
 ├── mkfs/                    # Công cụ tạo ảnh đĩa fs.img của xv6
 ├── results/                 # Dữ liệu thực nghiệm tổ chức theo module:
@@ -154,11 +156,12 @@ Tóm tắt kết quả đo **Overhead** (chi tiết phương pháp và raw data 
 ## Tài liệu tham khảo nội bộ
 
 - Hướng dẫn tổng hợp kiến thức, kịch bản demo & Q&A bảo vệ: [docs/presentation-guide.md](docs/presentation-guide.md)
+- Tài liệu tự học & sơ đồ cơ chế chi tiết: [docs/btl-study-notes.md](docs/btl-study-notes.md)
 - Tài liệu bàn giao trạng thái final: [docs/handoff.md](docs/handoff.md)
 - Đặc tả kỹ thuật Sampling Profiler: [docs/kprof.md](docs/kprof.md)
 - Báo cáo kỹ thuật Backtrace & Symbol Verifier: [docs/backtrace-week7.md](docs/backtrace-week7.md)
-- Kế hoạch & phân công ban đầu: [docs/project-plan.md](docs/project-plan.md)
-- Nhật ký khởi tạo Tuần 1: [docs/week-01-log.md](docs/week-01-log.md)
+- Kế hoạch & phân công ban đầu: [docs/archive/project-plan.md](docs/archive/project-plan.md)
+- Nhật ký khởi tạo Tuần 1: [docs/archive/week-01-log.md](docs/archive/week-01-log.md)
 - Quy ước kỹ thuật & kernel invariants: [AGENTS.md](AGENTS.md)
 
 ---

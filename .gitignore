@@ -16,3 +16,9 @@ test_results*.log
 test-xv6.out
 results/ci/
 results/**/*.raw.log
+__pycache__/
+*.pyc
+/docs/report/
+/docs/archive/jira_tasks_import.csv
+/scripts/report-generators/
+/results/kprof/runs/local-archive/

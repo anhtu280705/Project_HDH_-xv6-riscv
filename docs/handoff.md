@@ -63,7 +63,7 @@
 
 ### 3.4. Hồi quy xv6 & Tài liệu báo cáo
 - **Hồi quy trên `main` (`results/integration/`):** `usertests -q` đạt `ALL TESTS PASSED` (đồng thời demo lock contention trên `proc`, `wait_lock`, `log`, `kmem`, ...); `grind` smoke 0 panic; `./test-xv6.py crash` OK.
-- **Báo cáo cuối kỳ (local):** `progress/26103_FINAL_REPORT_Tu_Son_Viet.pdf` (15 trang) & `.docx`, sinh bởi `scripts/generate_final_docx_report.py`.
+- **Báo cáo cuối kỳ (local):** `docs/report/26103_FINAL_REPORT_Tu_Son_Viet.pdf` (19 trang) & `.docx` (kèm các sơ đồ cơ chế trong `docs/diagrams/`).
 - **Tài liệu thuyết trình & Q&A:** `docs/presentation-guide.md`.
 
 ---
